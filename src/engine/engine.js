@@ -3,6 +3,9 @@
 
 export const WORLD_W = 120;
 export const WORLD_H = 100;
+/** Die Datenschichten (Verkehr, Verschmutzung, …) sind halb so fein wie die Karte. */
+export const LAYER_W = 60;
+export const LAYER_H = 50;
 
 /** Die unteren 10 Bit eines Feldes sind die Kachelnummer, der Rest sind Flags. */
 export const TILE_MASK = 0x03ff;
@@ -90,6 +93,7 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
     // Mit ihm zahlte sie weniger, wirkte aber wie voll bezahlt.
     sim.setAutoBudget(false);
     sim.setAutoBulldoze(true);
+    sim.setEnableSound(true); // sonst meldet sie keine Geräusche
     sim.setEnableDisasters(disasters);
     sim.setPasses(1);
     sim.setSpeed(3);
@@ -173,6 +177,16 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
         sim.totalFunds = funds;
         muted = false;
       }
+    },
+
+    /** Fahrzeuge, Monster usw.: {id, type, frame, x, y}, siehe life/sprites.js. */
+    sprites() {
+      return sim.getActiveSprites();
+    },
+
+    /** Datenschicht 0 bis 3 (siehe life/layers.js). Wie map() nicht aufheben. */
+    layer(index) {
+      return new Uint8Array(module.HEAPU16.buffer, sim.getLayerAddress(index), LAYER_W * LAYER_H);
     },
 
     /**

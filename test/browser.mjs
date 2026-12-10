@@ -322,6 +322,52 @@ try {
   assert.match(await text(page, 'story-goal'), /^Das Ziel war: /);
   await page.click('#story-ok');
   step(`Szenario: Auftrag, Bericht und Ergebnis nach fünf Jahren („${await text(page, 'story-title')}“)`);
+
+  // Leben: Autos, Rauch, Figuren, Einblendungen, Tag und Nacht, Ton
+  const life = () => page.evaluate(() => window.kleiki.life.info());
+  await page.click('#menu-city');
+  await page.click('[data-city="kyoto"]');
+  await page.click('[data-speed="16"]');
+  await page.waitForFunction(() => window.kleiki.life.info().cars > 50 && window.kleiki.life.info().particles > 0, null, WAIT);
+  step(`Leben: ${(await life()).cars} Autos unterwegs, Schornsteine rauchen`);
+
+  await page.click('#menu-disasters');
+  await page.click('[data-disaster="tornado"]');
+  await page.waitForFunction(() => window.kleiki.life.has('tornado') && window.kleiki.sounds.info().played.wind > 0, null, WAIT);
+  await page.click('#menu-disasters');
+  await page.click('[data-disaster="monster"]');
+  await page.waitForFunction(() => window.kleiki.life.has('monster'), null, WAIT);
+  step('Tornado und Monster sind zu sehen, der Wind ist zu hören');
+
+  await page.click('#layers-button');
+  await page.click('[data-layer="traffic"]');
+  await page.waitForFunction(() => window.kleiki.life.info().layer === 'traffic', null, WAIT);
+  assert.ok(await page.isHidden('#layers'), 'Menü bleibt offen');
+  assert.ok(await page.isVisible('#legend'));
+  assert.equal(await text(page, 'legend-name'), 'Verkehr');
+  await page.click('#layers-button');
+  await page.click('[data-layer=""]');
+  await page.waitForFunction(() => window.kleiki.life.info().layer === null, null, WAIT);
+  assert.ok(await page.isHidden('#legend'));
+  step('Einblendung Verkehr an und wieder aus, mit Legende');
+
+  await page.click('#daylight'); // immer Tag
+  await page.click('#daylight'); // immer Nacht
+  await page.waitForFunction(() => window.kleiki.stage.info().night === 1, null, WAIT);
+  await page.click('#daylight'); // wieder von selbst
+  await page.waitForFunction(() => window.kleiki.stage.info().night < 0.5, null, WAIT);
+  step('Tag und Nacht lassen sich umschalten');
+
+  const sound = () => page.evaluate(() => window.kleiki.sounds.info());
+  const { state, played } = await sound();
+  assert.equal(state, 'running');
+  assert.ok(played.build > 0 && played.demolish > 0, JSON.stringify(played));
+  await page.click('#sound');
+  await page.waitForFunction(() => window.kleiki.sounds.info().state === 'suspended', null, WAIT);
+  assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
+  await page.click('#sound');
+  await page.waitForFunction(() => window.kleiki.sounds.info().state === 'running', null, WAIT);
+  step(`Geräusche beim Bauen und Abreißen, abschaltbar (${Object.keys(played).join(', ')})`);
   await page.context().close();
 
   // Handy mit Fingern. Playwright kann nur tippen, Gesten gehen über das DevTools-Protokoll.
@@ -339,6 +385,14 @@ try {
   assert.ok(boxes.buttons <= 390, `Knöpfe reichen bis ${boxes.buttons}`);
   assert.ok(boxes.tools.left >= 0 && boxes.tools.right <= 390 && boxes.tools.bottom <= boxes.footer, JSON.stringify(boxes));
   step(`Handy: nichts ragt über den Rand, Leiste ${Math.round(boxes.hud)} px hoch`);
+
+  const side = await phone.locator('.viewtools').boundingBox();
+  assert.ok(side.x + side.width <= 390 && side.y >= boxes.hud, JSON.stringify(side));
+  await phone.tap('#layers-button');
+  const menu = await phone.locator('#layers').boundingBox();
+  assert.ok(menu.x >= 0 && menu.x + menu.width <= side.x, JSON.stringify(menu));
+  await phone.tap('#layers-button');
+  step('Handy: die Knöpfe am Rand und ihr Menü passen auf den Bildschirm');
 
   const cdp = await phone.context().newCDPSession(phone);
   async function gesture(from, to) {

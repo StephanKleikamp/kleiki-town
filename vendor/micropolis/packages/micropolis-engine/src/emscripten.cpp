@@ -1243,6 +1243,7 @@ function createTypedArrayFromMap(mapInstance) {
         for (SimSprite *s = self.spriteList; s != NULL; s = s->next) {
             if (s->frame != 0) {
                 emscripten::val o = emscripten::val::object();
+                o.set("id", static_cast<unsigned>(reinterpret_cast<uintptr_t>(s))); // Kleiki-Town
                 o.set("type", s->type);
                 o.set("frame", s->frame);
                 o.set("x", s->x);
@@ -1253,6 +1254,17 @@ function createTypedArrayFromMap(mapInstance) {
             }
         }
         return arr;
+    })
+    // Kleiki-Town: Datenschichten für die Einblendungen, je 60 x 50 Bytes, spaltenweise
+    .function("getLayerAddress", +[](Micropolis &self, int layer) {
+        Byte *base = NULL;
+        switch (layer) {
+            case 0: base = self.trafficDensityMap.getBase(); break;
+            case 1: base = self.pollutionDensityMap.getBase(); break;
+            case 2: base = self.crimeRateMap.getBase(); break;
+            case 3: base = self.landValueMap.getBase(); break;
+        }
+        return static_cast<unsigned>(reinterpret_cast<uintptr_t>(base));
     })
     .function("generateMap", &Micropolis::generateMap)
     .function("clearMap", &Micropolis::clearMap)

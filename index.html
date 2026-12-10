@@ -44,13 +44,22 @@
         <div><dt>Bewertung</dt><dd id="score">–</dd></div>
         <div><dt>Nachfrage</dt><dd id="demand" class="demand" role="img"><span data-zone="W"></span><span data-zone="G"></span><span data-zone="I"></span></dd></div>
       </dl>
-      <ul id="notices" aria-live="polite" aria-label="Meldungen"></ul>
+      <div class="underbar">
+        <ul id="notices" aria-live="polite" aria-label="Meldungen"></ul>
+        <div class="viewtools" role="group" aria-label="Ansicht">
+          <button type="button" id="layers-button" aria-label="Einblendungen" title="Einblendungen" aria-expanded="false" aria-controls="layers">🔍</button>
+          <button type="button" id="daylight"></button>
+          <button type="button" id="sound" aria-label="Geräusche" aria-pressed="true" title="Geräusche ausschalten">🔊</button>
+          <div id="layers" role="group" aria-label="Einblendung wählen" hidden></div>
+        </div>
+      </div>
     </header>
     <div class="dock">
       <p id="hint" class="pill">
         <span class="for-mouse">Ziehen: verschieben · Rechte Maustaste: drehen · Mausrad: zoomen</span>
         <span class="for-touch">Ein Finger: verschieben · Zwei Finger: zoomen und drehen</span>
       </p>
+      <div id="legend" class="pill" hidden><strong id="legend-name"></strong><span>wenig</span><i id="legend-ramp"></i><span>viel</span></div>
       <div id="status" class="pill" hidden>
         <strong id="message" aria-live="polite"></strong>
         <small class="for-mouse">Klicken oder ziehen: bauen · Rechte Taste: drehen · Leertaste + ziehen: verschieben · Esc: fertig</small>
@@ -109,7 +118,7 @@
     <h2 tabindex="-1" autofocus>Katastrophen</h2>
     <div id="disaster-list" class="choices small"></div>
     <label class="check"><input id="random-disasters" type="checkbox" checked> Katastrophen passieren auch von selbst</label>
-    <p class="note">Tornado und Monster siehst du noch nicht, nur ihre Spur. Ihre Figuren kommen in der nächsten Ausbaustufe.</p>
+    <p class="note">Tornado und Monster ziehen eine Weile durch die Stadt. Mit „Hinsehen“ in der Meldung springst du hin.</p>
     <form method="dialog"><button>Schließen</button></form>
   </dialog>
 

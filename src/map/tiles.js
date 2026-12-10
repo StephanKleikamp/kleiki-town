@@ -41,20 +41,29 @@ function building(name, model = name) {
   return { model, turn: 0, offset };
 }
 
-function road(t, x, y) {
+/**
+ * Kann hier ein Auto fahren?
+ * @returns {{mask: number, traffic: number} | null}  Anschlüsse als Bits, Verkehr 0 bis 2
+ */
+export function roadTile(word) {
+  const t = word & TILE_MASK;
+  if (t === 237) return { mask: NS, traffic: 0 }; // Bahnübergänge
+  if (t === 238 || t === 239) return { mask: EW, traffic: 0 };
+  if (t < 64 || t > 207) return null;
   const shape = (t - 64) & 15;
-  const traffic = t < 80 ? 0 : t < 144 ? 1 : 2;
-  const cars = (axis) => (traffic ? [part(`cars:${axis}:${traffic}:${hash(x, y) % 3}`)] : []);
+  if (shape === 15) return null; // geöffnete Zugbrücke
+  const mask = shape === 0 || shape === 13 ? EW : shape === 1 || shape === 14 ? NS : SHAPES[shape - 2];
+  return { mask, traffic: t < 80 ? 0 : t < 144 ? 1 : 2 };
+}
 
-  if (shape === 0) return tile('water', part('bridge:h'), ...cars('h'));
-  if (shape === 1) return tile('water', part('bridge:v'), ...cars('v'));
+function road(t) {
+  const shape = (t - 64) & 15;
+  if (shape === 0) return tile('water', part('bridge:h'));
+  if (shape === 1) return tile('water', part('bridge:v'));
   if (shape === 15) return tile('water'); // geöffnete Zugbrücke
-  if (shape === 13) return tile('grass', part(`road:${EW}`), part(`wire:${NS}`), ...cars('h'));
-  if (shape === 14) return tile('grass', part(`road:${NS}`), part(`wire:${EW}`), ...cars('v'));
-
-  const mask = SHAPES[shape - 2];
-  const axis = mask === EW ? 'h' : mask === NS ? 'v' : null;
-  return tile('grass', part(`road:${mask}`), ...(axis ? cars(axis) : []));
+  if (shape === 13) return tile('grass', part(`road:${EW}`), part(`wire:${NS}`));
+  if (shape === 14) return tile('grass', part(`road:${NS}`), part(`wire:${EW}`));
+  return tile('grass', part(`road:${SHAPES[shape - 2]}`));
 }
 
 function residential(t, center) {
@@ -102,7 +111,7 @@ export function describeTile(word, x = 0, y = 0) {
   if (t <= 51) return tile('flood');
   if (t <= 55) return tile('burnt', part('radiation'));
   if (t <= 63) return tile('burnt', part('fire', h & 3));
-  if (t <= 207) return road(t, x, y);
+  if (t <= 207) return road(t);
 
   if (t === 208) return tile('water', part(`pylon:${NS}`));
   if (t === 209) return tile('water', part(`pylon:${EW}`));

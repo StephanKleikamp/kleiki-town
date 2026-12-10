@@ -7,6 +7,11 @@ import { WORLD_H, WORLD_W } from '../engine/engine.js';
 const TILT = THREE.MathUtils.degToRad(48); // Neigung der Kamera beim Start
 const SHADOW_PAUSE = 1; // Schatten höchstens einmal pro Sekunde neu rechnen
 
+// Licht am Tag und in der Nacht; dazwischen wird gemischt.
+const DAY = { sky: 0xaed6f1, hemi: 0xe4f2ff, ground: 0x8a7a60, hemiPower: 1.7, sun: 0xfff0d6, sunPower: 1.7 };
+const NIGHT = { sky: 0x101a33, hemi: 0x7f9ad6, ground: 0x2a2c3a, hemiPower: 0.75, sun: 0x93aef0, sunPower: 0.45 };
+const DUSK = 0xe8946a; // Abendrot am Himmel
+
 export function createStage(canvas, view) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   // Tablets und Handys haben sehr feine Displays, 1,5 sieht dort fast gleich aus.
@@ -18,11 +23,12 @@ export function createStage(canvas, view) {
   renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xaed6f1);
+  scene.background = new THREE.Color(DAY.sky);
   scene.add(view.group);
-  scene.add(new THREE.HemisphereLight(0xe4f2ff, 0x8a7a60, 1.7));
+  const hemisphere = new THREE.HemisphereLight(DAY.hemi, DAY.ground, DAY.hemiPower);
+  scene.add(hemisphere);
 
-  const sun = new THREE.DirectionalLight(0xfff0d6, 1.7);
+  const sun = new THREE.DirectionalLight(DAY.sun, DAY.sunPower);
   sun.position.set(-55, 75, 40);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -106,6 +112,21 @@ export function createStage(canvas, view) {
       : { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   }
 
+  let night = 0;
+  const other = new THREE.Color();
+  const blend = (color, from, to, share) => color.set(from).lerp(other.set(to), share);
+  function setNight(value) {
+    if (value === night) return;
+    night = value;
+    view.night.value = value;
+    blend(scene.background, DAY.sky, NIGHT.sky, value).lerp(other.set(DUSK), Math.max(0, 1 - Math.abs(value - 0.45) * 2.4) * 0.6);
+    blend(hemisphere.color, DAY.hemi, NIGHT.hemi, value);
+    blend(hemisphere.groundColor, DAY.ground, NIGHT.ground, value);
+    blend(sun.color, DAY.sun, NIGHT.sun, value);
+    hemisphere.intensity = THREE.MathUtils.lerp(DAY.hemiPower, NIGHT.hemiPower, value);
+    sun.intensity = THREE.MathUtils.lerp(DAY.sunPower, NIGHT.sunPower, value);
+  }
+
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -114,6 +135,7 @@ export function createStage(canvas, view) {
   return {
     camera,
     controls,
+    setNight,
 
     setBuilding(on) {
       building = on;
@@ -186,6 +208,7 @@ export function createStage(canvas, view) {
         triangles: renderer.info.render.triangles,
         pixels: `${canvas.width}×${canvas.height}`,
         reduced,
+        night,
         gpu: gpu ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
       };
     },

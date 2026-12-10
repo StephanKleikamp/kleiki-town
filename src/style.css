@@ -204,12 +204,14 @@ dialog { background: var(--card); color: var(--text); border: 1px solid #334155;
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 
 /* Meldungen: eigene Zeile unter der Kopfleiste */
+.underbar { display: flex; align-items: flex-start; gap: 0.5rem; width: 100%; }
 #notices {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.3rem;
-  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -295,3 +297,29 @@ fieldset { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.6rem 0; b
 .chart table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .chart th, .chart td { padding: 0.1rem 0.4rem; text-align: right; }
 .chart th:first-child, .chart td:first-child { text-align: left; }
+
+/* Knöpfe am rechten Rand: Einblendungen, Tageszeit, Geräusche */
+.viewtools { position: relative; display: flex; flex-direction: column; gap: 0.3rem; pointer-events: auto; }
+.viewtools > button { width: 2.5rem; height: 2.5rem; padding: 0; background: rgb(16 21 28 / 0.86); }
+.viewtools > button.on { background: var(--accent); border-color: var(--accent); }
+#layers {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 0.4rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 11rem;
+  padding: 0.4rem;
+  background: rgb(16 21 28 / 0.95);
+  border-radius: 0.6rem;
+  z-index: 2;
+}
+#layers[hidden] { display: none; }
+#layers button { text-align: left; }
+#layers button.on { background: var(--accent); border-color: var(--accent); color: #0b1a10; }
+#legend { display: flex; align-items: center; gap: 0.5rem; }
+#legend[hidden] { display: none; }
+#legend i { width: 6rem; height: 0.7rem; border-radius: 0.35rem; }
+#legend i.warm { background: linear-gradient(90deg, rgb(40 26 20), rgb(255 140 30)); }
+#legend i.cool { background: linear-gradient(90deg, rgb(14 22 48), rgb(110 195 255)); }

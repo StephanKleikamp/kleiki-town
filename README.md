@@ -9,10 +9,13 @@ Originalprogramm.
 
 ## Stand
 
-Phasen 1 bis 3: Die Städte erscheinen als 3D-Karte, man kann bauen und abreißen
+Phasen 1 bis 4: Die Städte erscheinen als 3D-Karte, man kann bauen und abreißen
 (Maus oder Finger) und regiert die Stadt: Haushalt und Steuern, Meldungen auf
 Deutsch, Bericht mit Bewertung und Diagrammen, neue Karten, acht Szenarien und
-Katastrophen. Stephan hat die 3D-Karte am 2026-12-10 auf Mac und iPad für gut befunden.
+Katastrophen. Autos, Züge, Schiffe, Flugzeug, Hubschrauber, Tornado und Monster
+bewegen sich in 3D, es raucht und brennt, Tag und Nacht wechseln, dazu Geräusche
+und Einblendungen für Verkehr, Verschmutzung, Kriminalität und Bodenwert.
+Stephan hat die 3D-Karte am 2026-12-10 auf Mac und iPad für gut befunden.
 Noch nicht gespeichert wird (Phase 5). Noch nicht veröffentlicht.
 Weitere Phasen: [docs/plan.md](docs/plan.md).
 
@@ -21,7 +24,7 @@ Weitere Phasen: [docs/plan.md](docs/plan.md).
 ```bash
 npm install
 npm run dev                      # Entwicklungsserver
-npm test                         # Engine, Kacheln, 3D, Bauen und Spielsystem ohne Browser (36 Tests)
+npm test                         # alles, was ohne Browser geht (46 Tests)
 npm run build                    # nach dist/
 node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau (einige Minuten)
 node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
@@ -69,6 +72,11 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
 - `src/game/game.js` – Haushalt, Bericht, Verlauf, Szenarien, Katastrophen (ohne Grafik)
 - `src/game/texts.js` – alle deutschen Texte des Spielsystems
 - `src/ui/dialogs.js`, `src/ui/notices.js`, `src/ui/chart.js` – Fenster, Meldungen, Diagramme
+- `src/life/` – Positionen der Figuren, fahrende Autos, Tageslauf, Einblendungen (ohne Grafik)
+- `src/render/life.js` – fasst `actors.js` (Figuren), `cars.js`, `effects.js` (Rauch,
+  Feuer, Explosionen) und `overlay.js` zusammen
+- `src/audio/sounds.js` – alle Geräusche per Web Audio, keine Tondateien
+- `src/ui/viewtools.js` – Knöpfe für Einblendungen, Tageszeit und Ton
 - `src/main.js` – Spieltakt und Oberfläche
 - `vendor/micropolis/` – C++-Quellcode und Städte, Änderungen in
   [AENDERUNGEN.md](vendor/micropolis/AENDERUNGEN.md)
@@ -119,7 +127,20 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
 - Solange ein Fenster offen ist, steht die Zeit.
 - Feuer und Überschwemmung können in der Engine ins Leere gehen (kein Ufer, nichts
   Brennbares). `trigger()` versucht es mehrmals und meldet sonst, warum nichts passiert.
-- Tornado und Monster ziehen schon durch die Stadt, sichtbar werden sie erst in Phase 4.
+
+## Gut zu wissen über Leben und Ton
+
+- Die Engine meldet Figuren in Pixeln der alten 2D-Grafik (16 je Feld), gemessen an
+  einer Ecke. Die Versätze zur Mitte stehen in `src/life/sprites.js`; ein Test prüft,
+  dass Züge genau auf Schienen liegen.
+- Die fahrenden Autos sind Zierde ohne Einfluss auf die Simulation. Wo die Engine
+  Verkehr meldet, sind mehr unterwegs.
+- Datenschichten: 60 × 50 Bytes (Blöcke von 2 × 2 Feldern), spaltenweise.
+- Fenster leuchten nachts über das Eckattribut `lamp` (`shapes.js`, `material.js`).
+- Tag und Nacht laufen nach echter Zeit (4 Minuten je Umlauf) und stehen bei Pause.
+- Geräusche meldet die Engine nur mit `setEnableSound(true)`. Der Browser erlaubt Ton
+  erst nach einem Klick („Stadt starten“).
+- Weder Ton- noch Tageszeit-Einstellung wird gespeichert.
 
 ## Lizenz
 

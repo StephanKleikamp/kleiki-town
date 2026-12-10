@@ -15,14 +15,20 @@ export function openBottom(box) {
 
 export class Shapes {
   parts = [];
+  windows = 0;
 
-  add(geometry, hex) {
+  /**
+   * @param {number} [lamp]  0: leuchtet nie. Zwischen 0 und 1: Fenster, nachts
+   *   je Gebäude an oder aus. 2: Lampe, nachts immer an.
+   */
+  add(geometry, hex, lamp = 0) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
     g.deleteAttribute('uv');
     color.set(hex);
     const colors = new Float32Array(g.attributes.position.count * 3);
     for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    g.setAttribute('lamp', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(lamp), 1));
     this.parts.push(g);
     return g;
   }
@@ -33,6 +39,25 @@ export class Shapes {
     if (turn) g.rotateY(turn);
     g.translate(x, y + h / 2, z);
     return this.add(g, hex);
+  }
+
+  /** Wie box(), leuchtet aber nachts. */
+  window(hex, w, h, d, x = 0, y = 0, z = 0, lamp = this.nextLamp()) {
+    const g = openBottom(new THREE.BoxGeometry(w, h, d));
+    g.translate(x, y + h / 2, z);
+    return this.add(g, hex, lamp);
+  }
+
+  /** Einzelnes Fenster an einer Südwand, nur zwei Dreiecke. y ist die Mitte. */
+  pane(hex, w, h, x, y, z) {
+    const g = new THREE.PlaneGeometry(w, h);
+    g.translate(x, y, z);
+    return this.add(g, hex, this.nextLamp());
+  }
+
+  /** Jedes Fenster bekommt eine andere Zahl, damit nicht alle zugleich leuchten. */
+  nextLamp() {
+    return 0.05 + ((this.windows++ * 0.381966) % 0.9);
   }
 
   /** Zylinder oder Kegelstumpf, stehend. */

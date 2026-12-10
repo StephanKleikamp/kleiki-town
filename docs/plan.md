@@ -25,8 +25,9 @@ Jede Phase wird einzeln mit Stephan abgestimmt, vor dem Live-Schalten wird gefra
    Kosten, Linien ziehen.
 3. **Spielsystem** – gebaut (2026-12-10): Budget/Steuern, Nachfrage, Bewertung, Grafiken,
    deutsche Meldungen, Tempo/Pause, Katastrophen, Szenarien, Karte erzeugen.
-4. **Leben:** Fahrzeuge, Schiffe, Flugzeug, Hubschrauber, Tornado, Monster in 3D; Rauch,
-   Feuer, Tag/Nacht, Geräusche; Einblendungen für Verkehr, Kriminalität, Verschmutzung, Bodenwert.
+4. **Leben** – gebaut (2026-12-10): Fahrzeuge, Schiffe, Flugzeug, Hubschrauber, Tornado,
+   Monster in 3D; Rauch, Feuer, Tag/Nacht, Geräusche; Einblendungen für Verkehr,
+   Kriminalität, Verschmutzung, Bodenwert.
 5. **Speichern & Extras:** Spielstände im Browser, `.cty`-Import/-Export, Screenshot, PWA;
    optional KI-Berater über Groq.
 6. **Veröffentlichung:** Repo öffentlich, Dockerfile (nginx), Coolify, Subdomain, Karte unter

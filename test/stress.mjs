@@ -38,8 +38,10 @@ try {
       engine.sim.doTool(engine.module.EditingTool[tools[next(tools.length)]], next(120), next(100));
     }
     engine.tick();
+    if (ticks % 7 === 0) engine.sprites(); // das Spiel fragt die Figuren in jedem Bild ab
     // Ab und zu alles aufrufen, was das Spiel von der Engine abfragt.
     if (ticks % 400 === 200) {
+      for (let layer = 0; layer < 4; layer++) engine.layer(layer).reduce((sum, v) => sum + v, 0);
       game.budget(engine);
       game.report(engine);
       game.history(engine, 'crime', next(2) === 1);

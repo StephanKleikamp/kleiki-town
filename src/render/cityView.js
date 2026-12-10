@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { WORLD_H, WORLD_W } from '../engine/engine.js';
 import { describeTile, hash, LOOK_MASK } from '../map/tiles.js';
+import { createCityMaterial } from './material.js';
 import { buildModel } from './models.js';
 import { Pool } from './pool.js';
 import { openBottom } from './shapes.js';
@@ -35,8 +36,10 @@ export class CityView {
   looks = new Int32Array(WORLD_W * WORLD_H).fill(-1);
   grounds = new Array(WORLD_W * WORLD_H); // je Feld: Bodenart
 
+  night = { value: 0 }; // 0 = Tag, 1 = Nacht, für die Fenster
+
   constructor() {
-    this.material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    this.material = createCityMaterial(this.night);
     this.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
 
     this.ground = new THREE.InstancedMesh(

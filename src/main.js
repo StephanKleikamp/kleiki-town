@@ -8,10 +8,14 @@ import { CITIES, message, MONTHS, SCENARIO_LOST, SCENARIO_WON, SCENARIOS } from 
 import { CityView, tileCenter } from './render/cityView.js';
 import { createStage } from './render/stage.js';
 import { createPreview } from './render/preview.js';
+import { createLife } from './render/life.js';
+import { createSounds } from './audio/sounds.js';
+import { nightness } from './life/daylight.js';
 import { createBuildInput } from './build/input.js';
 import { buildMessage, createToolbar } from './ui/toolbar.js';
 import { createNotices } from './ui/notices.js';
 import { createDialogs } from './ui/dialogs.js';
+import { createViewTools } from './ui/viewtools.js';
 
 const START_CITY = 'haight';
 const DEMAND_MAX = 1500; // So weit reicht die Nachfrage der Engine nach oben und unten.
@@ -21,9 +25,14 @@ const $ = (id) => document.getElementById(id);
 const numbers = new Intl.NumberFormat('de-DE');
 const demand = { residential: 0, commercial: 0, industrial: 0 };
 const events = [];
+const sounds = createSounds();
 let engine = null;
 let view = null;
 let stage = null;
+let life = null; // Fahrzeuge, Rauch, Einblendungen
+let daylight = 'auto';
+let dayClock = 0; // Sekunden, die das Spiel gelaufen ist
+let night = 0;
 let building = null; // Zeiger und Tasten beim Bauen
 let notices = null;
 let dialogs = null;
@@ -35,7 +44,11 @@ function onEvent(name, data) {
   if (name === 'updateDemand') Object.assign(demand, data);
   if (name === 'sendMessage') showMessage(data);
   if (name === 'showBudgetAndWait') showYearEnd();
-  if (name === 'startEarthquake') shake();
+  if (name === 'makeSound') sounds.play(data.sound);
+  if (name === 'startEarthquake') {
+    shake();
+    sounds.play('quake');
+  }
   if (DEBUG && !['simulateRobots', 'simulateChurch', 'updateMap', 'makeSound'].includes(name)) {
     events.unshift(`${name} ${JSON.stringify(data)}`);
     events.length = Math.min(events.length, 6);
@@ -107,7 +120,9 @@ let debugTime = 0;
 function frame(now) {
   // Solange ein Fenster offen ist, steht die Zeit.
   const running = !document.querySelector('dialog[open]');
-  budget += running ? Math.min(now - last, 100) * speed / 1000 : 0;
+  const dt = Math.max(0, Math.min(now - last, 100)) / 1000;
+  const moving = running && speed > 0;
+  budget += running ? dt * speed : 0;
   last = now;
   const steps = Math.floor(budget);
   budget -= steps;
@@ -115,6 +130,15 @@ function frame(now) {
   engine.tick(steps);
 
   const changed = view.update(engine.map());
+  life.update(engine, dt, moving);
+  if (moving) {
+    dayClock += dt;
+    if (life.has('tornado')) sounds.play('wind');
+  }
+  // Weich zur Zieldunkelheit, auch wenn man von Hand umschaltet.
+  const dark = nightness(dayClock, daylight);
+  night = Math.abs(dark - night) < 0.005 ? dark : night + (dark - night) * Math.min(1, dt * 3);
+  stage.setNight(night);
   stage.render(now / 1000, changed > 0);
   renderHud();
   if (DEBUG && now - debugTime > 500) {
@@ -132,6 +156,7 @@ function openCity(name, load) {
   setText('city-name', name);
   Object.assign(demand, { residential: 0, commercial: 0, industrial: 0 });
   load();
+  life.reset();
   view.update(engine.map());
   stage.focus(...view.cityCenter(engine.map()));
   building?.reset();
@@ -151,6 +176,17 @@ function setUpGame() {
     },
     onExample: openExample,
     onImpossible: (text) => notices.show({ text, tone: 'info' }),
+  });
+  createViewTools({
+    onLayer: (id) => life.setLayer(id),
+    onDaylight(mode) {
+      daylight = mode.id;
+      notices.show({ text: mode.label, tone: 'info' }, -1, -1, 'daylight');
+    },
+    onSound(on) {
+      sounds.setEnabled(on);
+      if (on) sounds.unlock();
+    },
   });
 }
 
@@ -179,7 +215,10 @@ function setUpBuilding() {
       if (tool) $('hint').hidden = true;
       showInfo({});
     },
-    onInfo: showInfo,
+    onInfo(info) {
+      if (info.result) sounds.play(!info.result.count ? 'UhUh' : tool.id === 'bulldoze' ? 'demolish' : 'build');
+      showInfo(info);
+    },
   });
   markTool = createToolbar($('tools'), (id, clicked) => {
     building.select(id);
@@ -190,12 +229,14 @@ function setUpBuilding() {
 }
 
 function startGame() {
+  sounds.unlock(); // geht nur aus einem Klick heraus
   $('title').hidden = true;
   $('game').hidden = false;
   document.body.classList.add('playing');
   try {
     view = new CityView();
     stage = createStage($('map'), view);
+    life = createLife(view);
   } catch (error) {
     console.error(error);
     $('hint').textContent = 'Dein Browser kann die 3D-Karte nicht anzeigen (WebGL fehlt).';
@@ -205,7 +246,9 @@ function startGame() {
   setUpGame();
   openExample(START_CITY);
   $('debug').hidden = !DEBUG;
-  if (DEBUG) window.kleiki = { engine, view, stage };
+  if (DEBUG) window.kleiki = { engine, view, stage, life, sounds };
+  // Handys stellen den Ton manchmal wieder ab, die nächste Berührung weckt ihn.
+  addEventListener('pointerdown', () => sounds.enabled && sounds.unlock());
   // Den Bedienhinweis nach der ersten Berührung der Karte ausblenden.
   $('map').addEventListener('pointerdown', () => setTimeout(() => ($('hint').hidden = true), 4000), { once: true });
   requestAnimationFrame((now) => {

@@ -148,19 +148,6 @@ function crossing(s, axis, isRail) {
   }
 }
 
-function cars(s, axis, level, variant) {
-  const h = axis === 'h';
-  const places = level === 1 ? [[-0.15 + variant * 0.15, variant % 2 ? 1 : -1]] : [[-0.3, 1], [0.12, 1], [-0.08, -1]];
-  places.forEach(([along, lane], i) => {
-    const paint = CAR_COLORS[(variant * 2 + i) % CAR_COLORS.length];
-    const side = lane * 0.15;
-    const x = h ? along : side;
-    const z = h ? side : along;
-    s.box(paint, h ? 0.23 : 0.13, 0.07, h ? 0.13 : 0.23, x, 0.05, z);
-    s.box(C.glass, h ? 0.12 : 0.11, 0.05, h ? 0.11 : 0.12, x, 0.12, z);
-  });
-}
-
 function wire(s, mask, overWater) {
   // Auf geraden Stücken steht der Mast am Rand, damit er keine Straße blockiert.
   const px = mask === (E | W) ? 0.43 : 0;
@@ -181,7 +168,7 @@ function wire(s, mask, overWater) {
 /** Hochhaus oder Wohnblock mit umlaufenden Fensterbändern. */
 function block(s, wall, w, h, d, x, z, glass = C.glass) {
   s.box(wall, w, h, d, x, 0, z);
-  for (let y = 0.14; y + 0.12 < h; y += 0.28) s.box(glass, w + 0.02, 0.12, d + 0.02, x, y, z);
+  for (let y = 0.14; y + 0.12 < h; y += 0.28) s.window(glass, w + 0.02, 0.12, d + 0.02, x, y, z);
   s.box(C.concrete, w * 0.92, 0.05, d * 0.92, x, h, z);
   s.box(C.steel, w * 0.22, 0.1, d * 0.22, x + w * 0.2, h + 0.05, z - d * 0.18);
 }
@@ -190,6 +177,7 @@ function cottage(s, wall, roof, x, z, w = 0.5, h = 0.28, d = 0.42) {
   s.box(wall, w, h, d, x, 0, z);
   s.roof(roof, w + 0.1, h * 0.8, d + 0.1, x, h, z);
   s.box(C.wood, w * 0.18, h * 0.6, 0.02, x, 0, z + d / 2);
+  for (const side of [-0.3, 0.3]) s.pane(C.glass, w * 0.2, h * 0.34, x + side * w, h * 0.52, z + d / 2 + 0.004);
 }
 
 const WALLS = [0xc4ae93, 0xe3cfae, 0xf1e4ca, 0xfbf8f0];
@@ -230,7 +218,7 @@ const AWNING = [0xb8742f, 0xd8573c, 0x2f9c8f, 0x7a58c8];
 
 function shop(s, wall, awning, x, z, w, d) {
   s.box(wall, w, 0.45, d, x, 0, z);
-  s.box(C.glass, w * 0.82, 0.22, 0.02, x, 0.04, z + d / 2);
+  s.window(C.glass, w * 0.82, 0.22, 0.02, x, 0.04, z + d / 2);
   s.box(awning, w * 0.92, 0.07, 0.2, x, 0.29, z + d / 2 + 0.08);
   s.box(C.concrete, w * 0.9, 0.06, d * 0.9, x, 0.45, z);
 }
@@ -275,7 +263,7 @@ function hall(s, wall, roof, x, z, w, d) {
   for (let i = 0; i < 3; i++) {
     const zi = z - d / 2 + (d / 3) * (i + 0.5);
     s.box(roof, w, 0.12, d / 5, x, 0.45, zi);
-    s.box(C.glass, w * 0.9, 0.08, 0.02, x, 0.47, zi + d / 10);
+    s.window(C.glass, w * 0.9, 0.08, 0.02, x, 0.47, zi + d / 10);
   }
   s.box(C.steel, w * 0.2, 0.28, 0.02, x, 0, z + d / 2);
 }
@@ -370,7 +358,7 @@ function stadium(s, full) {
   }
   for (const [x, z] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]]) {
     s.box(C.steel, 0.07, 1.5, 0.07, x, 0, z);
-    s.box(0xfff3b0, 0.26, 0.14, 0.12, x, 1.5, z);
+    s.window(0xfff3b0, 0.26, 0.14, 0.12, x, 1.5, z, 2);
   }
 }
 
@@ -378,7 +366,7 @@ function coal(s) {
   s.box(0x8f8a82, 3.75, 0.025, 3.75);
   s.box(0x7d7168, 2.2, 0.95, 1.5, -0.55, 0, -0.75);
   s.box(0x5c534c, 2.25, 0.1, 1.55, -0.55, 0.95, -0.75);
-  for (let y = 0.25; y < 0.9; y += 0.3) s.box(0xf2c45a, 2.22, 0.08, 1.52, -0.55, y, -0.75);
+  for (let y = 0.25; y < 0.9; y += 0.3) s.window(0xf2c45a, 2.22, 0.08, 1.52, -0.55, y, -0.75);
   chimney(s, 1.2, -1.15, 2.7, 0.24);
   chimney(s, 1.2, -0.25, 2.7, 0.24);
   s.cone(0x23252a, 0.7, 0.55, -1.0, 0, 0.95, 8);
@@ -447,7 +435,6 @@ const MODELS = {
   pylon: (s, mask) => wire(s, +mask, true),
   bridge: (s, axis) => crossing(s, axis, false),
   causeway: (s, axis) => crossing(s, axis, true),
-  cars: (s, axis, level, v) => cars(s, axis, +level, +v),
   house: (s, value) => house(s, +value),
   res: (s, value, density) => res(s, +value, +density),
   com: (s, value, density) => com(s, +value, +density),
