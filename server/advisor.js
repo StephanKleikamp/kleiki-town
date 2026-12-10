@@ -155,5 +155,6 @@ export function createAdvisor({ key, fetch = globalThis.fetch, now = Date.now })
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const key = process.env.GROQ_API_KEY;
   if (!key) console.warn('GROQ_API_KEY fehlt, der Berater ist aus.');
-  createAdvisor({ key }).listen(Number(process.env.PORT ?? 3110), '127.0.0.1');
+  // Fester Port wie in nginx.conf. Nicht PORT lesen: Coolify setzt das auf den Port von nginx.
+  createAdvisor({ key }).listen(3110, '127.0.0.1');
 }
