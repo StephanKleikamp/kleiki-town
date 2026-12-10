@@ -24,6 +24,9 @@ function offline() {
 export default defineConfig({
   plugins: [offline()],
   build: {
+    // Vorab geladene Teile passen nicht zum Service Worker, der Browser warnt dann
+    // („service worker resource mismatch“). Es ginge nur um eine winzige Datei.
+    modulePreload: false,
     // Die Engine nutzt top-level await und import.meta.url.
     target: 'es2022',
     // .wasm und .data immer als eigene Dateien ausliefern.
