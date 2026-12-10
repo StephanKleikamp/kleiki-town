@@ -9,18 +9,21 @@ Originalprogramm.
 
 ## Stand
 
-Phase 0 fertig: Die Simulation läuft im Browser und in Node, Datum, Kasse und
-Einwohner ändern sich, die Rückmeldungen der Engine kommen in JavaScript an.
-Noch keine Karte, noch nicht veröffentlicht. Weitere Phasen: [docs/plan.md](docs/plan.md).
+Phase 1 gebaut: Die mitgelieferten Städte erscheinen als 3D-Karte, die Simulation
+läuft darin weiter, die Kamera lässt sich mit Maus, Tastatur und Fingern bedienen.
+**Offen:** der Test auf echtem Mac und iPad (hier gibt es keine Grafikkarte).
+Selbst bauen folgt in Phase 2. Noch nicht veröffentlicht.
+Weitere Phasen: [docs/plan.md](docs/plan.md).
 
 ## Befehle
 
 ```bash
 npm install
 npm run dev                      # Entwicklungsserver
-npm test                         # Engine ohne Grafik (11 Tests)
+npm test                         # Engine, Kacheln und 3D-Aufbau ohne Browser (17 Tests)
 npm run build                    # nach dist/
-node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau
+node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau (~3 min)
+node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
 tools/build-engine.sh            # Engine neu bauen (braucht nur Docker, ~30 s)
 tools/build-engine.sh debug      # Engine mit AddressSanitizer
 ENGINE_DIR=.build/debug-out test/fuzz.sh 8   # alle Städte durchprüfen (einige Minuten)
@@ -33,7 +36,12 @@ dann die normale Engine bauen und `src/engine/wasm` mit einchecken.
 
 - `src/engine/engine.js` – Schicht um die WebAssembly-Engine
 - `src/engine/wasm/` – gebaute Engine samt der 32 Städte
-- `src/main.js` – vorläufige Oberfläche
+- `src/map/tiles.js` – Kachelnummer der Engine → Bodenart und Modelle (ohne Grafik)
+- `src/render/models.js` – alle Modelle, im Code aus Grundkörpern gebaut (`shapes.js`)
+- `src/render/cityView.js` – die Stadt als `InstancedMesh` je Modell (`pool.js`),
+  baut nur geänderte Felder neu
+- `src/render/stage.js` – Renderer, Licht, Schatten, Kamera
+- `src/main.js` – Spieltakt und Oberfläche
 - `vendor/micropolis/` – C++-Quellcode und Städte, Änderungen in
   [AENDERUNGEN.md](vendor/micropolis/AENDERUNGEN.md)
 
@@ -47,6 +55,21 @@ dann die normale Engine bauen und `src/engine/wasm` mit einchecken.
 - `setCallback()` muss vor `init()` kommen.
 - Nachfrage (`updateDemand`) reicht bis ±1500 (Wohnen intern bis 2000).
 - `seedRandom(n)` nach dem Laden macht einen Verlauf wiederholbar.
+
+## Gut zu wissen über die 3D-Karte
+
+- Ein Feld ist eine Einheit groß, x zeigt nach Osten, z nach Süden, die Kartenmitte
+  liegt im Ursprung.
+- Gebäude hängen an ihrer Zonenmitte (Flag `ZONEBIT`), die übrigen Felder der
+  Grundfläche färben nur den Boden.
+- Zu jedem Modellnamen aus `tiles.js` muss es ein Modell geben. `npm test` prüft
+  das für alle 1024 Kachelnummern.
+- Dreiecke sparen: Flaches mit `Shapes.flat()`, keine Unterseiten. Eine große Stadt
+  hat etwa 600.000 Dreiecke in rund 80 Zeichenaufrufen.
+- Schatten werden nur nach Änderungen neu berechnet, höchstens einmal pro Sekunde.
+  Bleibt die Bildrate dauerhaft unter 30, schaltet `stage.js` die Schatten ab und
+  senkt die Auflösung.
+- `?debug` an der Adresse zeigt Bildrate, Zeichenaufrufe und Grafikchip.
 
 ## Lizenz
 

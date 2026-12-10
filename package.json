@@ -9,10 +9,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test test/engine.test.js",
+    "test": "node --test test/engine.test.js test/map.test.js",
     "engine": "tools/build-engine.sh"
   },
   "devDependencies": {
     "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
   }
 }

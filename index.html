@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kleiki-Town</title>
   <meta name="description" content="Kleiki-Town: baue und verwalte deine eigene Stadt im Browser.">
   <link rel="icon" href="data:,">
@@ -12,37 +12,39 @@
     <h1>Kleiki-Town</h1>
     <p class="claim">Baue und verwalte deine eigene Stadt.</p>
     <button id="start" type="button" disabled>Engine lädt …</button>
-    <p class="note">Entwicklungsstand: Die Simulation läuft, die 3D-Karte folgt.</p>
+    <p class="note">Entwicklungsstand: Du kannst Städte in 3D ansehen. Selbst bauen folgt.</p>
     <p class="legal">
       Veränderte Fassung des freien Quellcodes von Micropolis (GPL-3.0).<br>
       <a href="https://www.micropolis.com" target="_blank" rel="noopener">Micropolis is a registered trademark of Micropolis Corporation (Micropolis GmbH) and is licensed here as a courtesy of the owner under the Micropolis Public Name License.</a>
     </p>
   </main>
 
-  <main id="game" class="screen" hidden>
-    <header>
-      <h2>Kleiki-Town</h2>
-      <label>Stadt
-        <select id="city"></select>
-      </label>
-      <div class="speeds" role="group" aria-label="Tempo">
-        <button type="button" data-speed="0">Pause</button>
-        <button type="button" data-speed="16" class="on">Normal</button>
-        <button type="button" data-speed="64">Schnell</button>
-        <button type="button" data-speed="256">Sehr schnell</button>
+  <main id="game" hidden>
+    <canvas id="map" tabindex="0" aria-label="Karte der Stadt in 3D"></canvas>
+    <header class="hud">
+      <div class="row">
+        <h2>Kleiki-Town</h2>
+        <select id="city" aria-label="Stadt"></select>
+        <div class="speeds" role="group" aria-label="Tempo">
+          <button type="button" data-speed="0" aria-label="Pause" title="Pause">❚❚</button>
+          <button type="button" data-speed="16" class="on" aria-label="Normal" title="Normal">▶</button>
+          <button type="button" data-speed="64" aria-label="Schnell" title="Schnell">▶▶</button>
+          <button type="button" data-speed="256" aria-label="Sehr schnell" title="Sehr schnell">▶▶▶</button>
+        </div>
       </div>
+      <dl class="row stats">
+        <div><dt>Datum</dt><dd id="date">–</dd></div>
+        <div><dt>Kasse</dt><dd id="funds">–</dd></div>
+        <div><dt>Einwohner</dt><dd id="population">–</dd></div>
+        <div><dt>Bewertung</dt><dd id="score">–</dd></div>
+        <div><dt>Nachfrage</dt><dd id="demand" class="demand" role="img"><span data-zone="W"></span><span data-zone="G"></span><span data-zone="I"></span></dd></div>
+      </dl>
     </header>
-
-    <dl class="stats">
-      <div><dt>Datum</dt><dd id="date">–</dd></div>
-      <div><dt>Kasse</dt><dd id="funds">–</dd></div>
-      <div><dt>Einwohner</dt><dd id="population">–</dd></div>
-      <div><dt>Bewertung</dt><dd id="score">–</dd></div>
-      <div><dt>Nachfrage W / G / I</dt><dd id="demand">–</dd></div>
-    </dl>
-
-    <h3>Rückmeldungen der Engine</h3>
-    <ul id="events"></ul>
+    <p id="hint">
+      <span class="for-mouse">Ziehen: verschieben · Rechte Maustaste: drehen · Mausrad: zoomen</span>
+      <span class="for-touch">Ein Finger: verschieben · Zwei Finger: zoomen und drehen</span>
+    </p>
+    <pre id="debug" hidden></pre>
   </main>
 
   <footer>

@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Renderer, Licht und Kamera rund um die CityView.
+import * as THREE from 'three';
+import { MapControls } from 'three/addons/controls/MapControls.js';
+import { WORLD_H, WORLD_W } from '../engine/engine.js';
+
+const TILT = THREE.MathUtils.degToRad(48); // Neigung der Kamera beim Start
+const SHADOW_PAUSE = 1; // Schatten höchstens einmal pro Sekunde neu rechnen
+
+export function createStage(canvas, view) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // Tablets und Handys haben sehr feine Displays, 1,5 sieht dort fast gleich aus.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  let pixelRatio = Math.min(devicePixelRatio, touch ? 1.5 : 2);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  // Die Stadt steht still, Schatten müssen nur nach Änderungen neu berechnet werden.
+  renderer.shadowMap.autoUpdate = false;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xaed6f1);
+  scene.add(view.group);
+  scene.add(new THREE.HemisphereLight(0xe4f2ff, 0x8a7a60, 1.7));
+
+  const sun = new THREE.DirectionalLight(0xfff0d6, 1.7);
+  sun.position.set(-55, 75, 40);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -82, right: 82, top: 72, bottom: -72, near: 20, far: 220 });
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.04;
+  scene.add(sun);
+
+  const camera = new THREE.PerspectiveCamera(35, 1, 1, 900);
+  // MapControls: links ziehen verschiebt, rechts ziehen dreht, Rad zoomt;
+  // ein Finger verschiebt, zwei Finger zoomen und drehen.
+  const controls = new MapControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.15;
+  controls.zoomToCursor = true;
+  controls.minDistance = 8;
+  controls.maxDistance = 260;
+  controls.maxPolarAngle = THREE.MathUtils.degToRad(72);
+  controls.listenToKeyEvents(canvas); // Pfeiltasten
+
+  // Der Blickpunkt bleibt auf der Karte.
+  const shift = new THREE.Vector3();
+  controls.addEventListener('change', () => {
+    const { target } = controls;
+    shift.copy(target);
+    target.x = THREE.MathUtils.clamp(target.x, -WORLD_W / 2, WORLD_W / 2);
+    target.z = THREE.MathUtils.clamp(target.z, -WORLD_H / 2, WORLD_H / 2);
+    target.y = 0;
+    camera.position.add(shift.subVectors(target, shift));
+  });
+
+  let width = 0;
+  let height = 0;
+  function resize() {
+    if (canvas.clientWidth === width && canvas.clientHeight === height) return;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+
+  let shadowsStale = true;
+  let shadowTime = -SHADOW_PAUSE;
+
+  // Läuft es dauerhaft ruckelig, wird die Qualität einmal heruntergesetzt.
+  let frames = 0;
+  let since = 0;
+  let slow = 0;
+  let fps = 0;
+  let reduced = false;
+  function measure(seconds) {
+    frames++;
+    const span = seconds - since;
+    if (span < 2) return;
+    fps = frames / span;
+    frames = 0;
+    since = seconds;
+    // Lange Pausen (Tab im Hintergrund) zählen nicht.
+    slow = fps < 30 && span < 4 ? slow + 1 : 0;
+    if (slow === 3 && !reduced) {
+      reduced = true;
+      pixelRatio = Math.min(pixelRatio, 1);
+      sun.castShadow = false;
+      width = 0;
+    }
+  }
+
+  return {
+    camera,
+    controls,
+
+    /** Kamera auf einen Punkt der Karte richten, Blick nach Norden. */
+    focus(x, z) {
+      resize();
+      const distance = camera.aspect < 1 ? 70 : 48;
+      controls.target.set(x, 0, z);
+      camera.position.set(x, Math.cos(TILT) * distance, z + Math.sin(TILT) * distance);
+      controls.update();
+    },
+
+    render(seconds, mapChanged) {
+      resize();
+      measure(seconds);
+      shadowsStale ||= mapChanged;
+      if (shadowsStale && seconds - shadowTime >= SHADOW_PAUSE) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowTime = seconds;
+        shadowsStale = false;
+      }
+      view.animate(seconds);
+      controls.update();
+      renderer.render(scene, camera);
+    },
+
+    info() {
+      const gl = renderer.getContext();
+      const gpu = gl.getExtension('WEBGL_debug_renderer_info');
+      return {
+        fps: Math.round(fps),
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        pixels: `${canvas.width}×${canvas.height}`,
+        reduced,
+        gpu: gpu ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+      };
+    },
+  };
+}
