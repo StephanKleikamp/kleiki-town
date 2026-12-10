@@ -10,7 +10,8 @@ function offline() {
     enforce: 'post',
     generateBundle(_options, bundle) {
       const built = Object.keys(bundle).filter((file) => file !== 'index.html' && !file.endsWith('.map'));
-      const fixed = readdirSync('public', { recursive: true }).filter((file) => statSync(`public/${file}`).isFile());
+      // Die Test-Häuser (?haeuser=kenney) soll nicht jeder Besucher mitladen.
+      const fixed = readdirSync('public', { recursive: true }).filter((file) => statSync(`public/${file}`).isFile() && !file.startsWith('models/'));
       const files = ['/', ...[...built, ...fixed].map((file) => `/${file}`).sort()];
       // Neue Nummer, sobald sich irgendetwas ändert.
       const hash = createHash('sha256').update(files.join()).update(String(bundle['index.html']?.source));
