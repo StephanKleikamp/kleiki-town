@@ -1,6 +1,7 @@
 # Kleiki-Town
 
-Städtebau-Simulation im Browser mit eigener 3D-Optik (in Arbeit).
+Städtebau-Simulation im Browser mit eigener 3D-Optik:
+**<https://kleiki-town.stephan-kleikamp.de>**
 Kleiki-Town ist eine **veränderte Fassung** des freien Quellcodes aus
 [MicropolisCore](https://github.com/SimHacker/MicropolisCore) und nicht das
 Originalprogramm.
@@ -18,9 +19,8 @@ und Einblendungen für Verkehr, Verschmutzung, Kriminalität und Bodenwert.
 Städte lassen sich im Browser speichern (drei Plätze und automatisch), als
 `.cty`-Datei herunterladen und öffnen, als Bild festhalten; das Spiel ist als App
 installierbar und läuft ohne Netz.
-Stephan hat die 3D-Karte am 2026-12-10 auf Mac und iPad für gut befunden.
-Noch nicht veröffentlicht.
-Weitere Phasen: [docs/plan.md](docs/plan.md).
+Die 3D-Karte ist auf Mac und iPad getestet. Veröffentlicht am 2026-12-10.
+Entstehungsgeschichte: [docs/plan.md](docs/plan.md).
 
 ## Befehle
 
@@ -29,7 +29,7 @@ npm install
 npm run dev                      # Entwicklungsserver
 npm test                         # alles, was ohne Browser geht (54 Tests)
 npm run build                    # nach dist/
-node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau (einige Minuten)
+node test/browser.mjs <url>      # Browser-Test gegen eine laufende Instanz (einige Minuten)
 node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
 tools/build-engine.sh            # Engine neu bauen (braucht nur Docker, ~30 s)
 tools/build-engine.sh debug      # Engine mit AddressSanitizer
@@ -39,25 +39,21 @@ ENGINE_DIR=.build/debug-out test/fuzz.sh 8   # alle Städte durchprüfen (einige
 Nach jeder Änderung am C++-Code: Debug-Engine bauen, `fuzz.sh` laufen lassen,
 dann die normale Engine bauen und `src/engine/wasm` mit einchecken.
 
-## Vorschau
+## Betrieb
 
-<https://kleiki-town.stephan-kleikamp.de> mit Passwort (Benutzer `stephan`,
-Passwort auf dem Server in `/root/.kleiki-town-preview-password`).
-Coolify-Projekt `qkzafugvg18rby6pb9hddqav`, App `enbdbsknxc4dcdglut1xbo9l`;
-ein Push auf `main` deployt. Lokal wie in Coolify bauen:
+Läuft unter <https://kleiki-town.stephan-kleikamp.de> als statische Seite (nginx,
+siehe `Dockerfile` und `nginx.conf`); ein Push auf `main` veröffentlicht die neue Fassung.
+Lokal genauso bauen:
 
 ```bash
 docker build -t kleiki-town-local . && docker run -d --rm -p 127.0.0.1:8099:80 --name kleiki-town-local kleiki-town-local
 ```
 
-Browser-Test gegen die Vorschau:
-
-```bash
-E2E_AUTH="stephan:$(cat /root/.kleiki-town-preview-password)" node test/browser.mjs https://kleiki-town.stephan-kleikamp.de/
-```
-
-Bei der Veröffentlichung: Passwortschutz aus, `X-Robots-Tag` in `nginx.conf` entfernen,
-Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
+Die Seite zählt Aufrufe ohne Cookies über `stats.stephan-kleikamp.de` (Skript in
+`index.html`, erlaubt in der CSP). Wer eine eigene Kopie betreibt, nimmt beides heraus.
+Der Datenschutz-Text zum Spiel liegt in
+[docs/datenschutz-abschnitt-39.html](docs/datenschutz-abschnitt-39.html); ändert sich,
+was im Browser gespeichert wird, muss er mitgeändert werden.
 
 ## Aufbau
 
@@ -165,7 +161,6 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
   Stadtwechsel. So überschreibt das Ansehen einer Beispielstadt nichts.
 - Im Browser liegen `localStorage` `kleiki-town.save.auto|1|2|3` und der
   Zwischenspeicher `kleiki-town-<version>` des Service Workers. Keine Cookies.
-  **Das muss in die Datenschutzerklärung, bevor das Spiel öffentlich wird.**
 - Der Service Worker meldet sich erst nach „Stadt starten“ an. Antwortet der Server
   mit 401 (Passwortschutz), meldet er sich ab, damit der Browser nach dem Passwort fragt.
 - Eine neue Fassung lädt beim nächsten Öffnen aus dem Netz; ohne Netz gilt die alte,

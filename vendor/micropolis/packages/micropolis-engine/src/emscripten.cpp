@@ -65,7 +65,7 @@
  * @brief Emscripten bindings for Micropolis game engine.
  *
  * This file contains Emscripten bindings that allow the Micropolis
- * (open-source version of SimCity) game engine to be used in a web
+ * (open-source city simulation) game engine to be used in a web
  * environment. It utilizes Emscripten's Embind feature to expose C++
  * classes, functions, enums, and data structures to JavaScript,
  * enabling the Micropolis game engine to be controlled and interacted
@@ -98,7 +98,7 @@ using namespace emscripten;
 // for implementing plugins and user interfaces.
 //
 // Wrapping the entire Micropolis class from the Micropolis (open-source
-// version of SimCity) code into Emscripten for JavaScript access is a
+// city simulation) code into Emscripten for JavaScript access is a
 // large and complex task, mainly due to the size and complexity of the
 // class. The class encompasses almost every aspect of the simulation,
 // including map generation, simulation logic, user interface

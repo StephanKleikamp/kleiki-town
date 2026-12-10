@@ -11,6 +11,8 @@
   <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
   <meta name="theme-color" content="#10151c">
   <meta name="mobile-web-app-capable" content="yes">
+  <!-- Zählt Seitenaufrufe ohne Cookies auf dem eigenen Server (Datenschutz, Abschnitt 28) -->
+  <script defer src="https://stats.stephan-kleikamp.de/tracker.js" data-app="kleiki-town" data-minimal></script>
 </head>
 <body>
   <main id="title" class="screen">
@@ -19,7 +21,7 @@
     <button id="resume" type="button" hidden disabled></button>
     <small id="resume-detail" class="note" hidden></small>
     <button id="start" type="button" disabled>Engine lädt …</button>
-    <p class="note">Entwicklungsstand: Du kannst Städte gründen, bauen und regieren. Gespeichert wird nur in deinem Browser.</p>
+    <p class="note">Kostenlos und ohne Anmeldung. Deine Städte werden nur in deinem Browser gespeichert.</p>
     <p class="legal">
       Veränderte Fassung des freien Quellcodes von Micropolis (GPL-3.0).<br>
       <a href="https://www.micropolis.com" target="_blank" rel="noopener">Micropolis is a registered trademark of Micropolis Corporation (Micropolis GmbH) and is licensed here as a courtesy of the owner under the Micropolis Public Name License.</a>
@@ -83,7 +85,7 @@
     <button id="about-open" type="button" class="linklike">Über</button>
     <a href="https://github.com/StephanKleikamp/kleiki-town" target="_blank" rel="noopener">Quellcode</a>
     <a href="https://stephan-kleikamp.de/#impressum">Impressum</a>
-    <a href="https://stephan-kleikamp.de/datenschutz.html">Datenschutz</a>
+    <a href="https://stephan-kleikamp.de/datenschutz.html#kleikitown">Datenschutz</a>
   </footer>
 
   <dialog id="newgame" class="panel">

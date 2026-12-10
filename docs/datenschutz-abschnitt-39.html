@@ -1,0 +1,26 @@
+  <h2 id="kleikitown">39. Kleiki-Town (kleiki-town.stephan-kleikamp.de)</h2>
+  <p>
+    Bei diesem Städtebauspiel läuft alles auf Ihrem Gerät: die Simulation (WebAssembly), die 3D-Grafik und die Klänge, die
+    Ihr Browser selbst erzeugt (Web Audio, es wird nichts aufgenommen). Ihre Städte, Eingaben und Dateien werden weder an
+    den Server noch an Dritte übermittelt. Es gibt keine Konten, keine Bestenliste und keinen KI-Anbieter. Alle Dateien
+    liefert mein Server selbst aus. Zugriffsprotokolle mit Besucher-IPs führt der Webserver nicht (siehe Abschnitt 2). Die
+    Seitenaufrufe zählt das Cockpit cookiefrei (siehe Abschnitt 28).
+  </p>
+  <p>
+    <strong>Spielstände im Browser:</strong> Ihr Browser speichert Städte lokal (localStorage):
+    <code>kleiki-town.save.auto</code> (automatisch, erst nachdem Sie selbst etwas getan haben, etwa gebaut oder eine
+    Stadt geladen) sowie <code>kleiki-town.save.1</code> bis <code>kleiki-town.save.3</code> (nur nach Klick auf „Hier
+    speichern“ oder „Überschreiben“). Ein Spielstand enthält die Karte, den Namen der Stadt, Spielwerte wie Kasse,
+    Einwohnerzahl und Schwierigkeit und den Zeitpunkt des Speicherns. Die Plätze 1 bis 3 löschen Sie im Spiel unter
+    „Speichern und Laden“, alles zusammen über die Browserdaten.
+  </p>
+  <p>
+    <strong>Spielen ohne Netz:</strong> Wenn Sie das Spiel starten, legt Ihr Browser die Spieldateien in seinem
+    Zwischenspeicher ab (Service Worker und Cache Storage), damit das Spiel auch ohne Verbindung und als installierte App
+    läuft. Darin stehen nur Programmdateien, keine Angaben zu Ihnen. Das Speichern der Spielstände und der Spieldateien
+    ist für die von Ihnen gewünschten Funktionen erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Cookies setzt das Spiel nicht.
+  </p>
+  <p>
+    <strong>Dateien und Bilder:</strong> Eine Stadt als Datei herunterzuladen, eine Datei zu öffnen oder ein Bild der
+    Stadt zu speichern geschieht allein in Ihrem Browser; es wird nichts hochgeladen.
+  </p>

@@ -20,6 +20,8 @@ const httpCredentials = username ? { username, password: rest.join(':') } : unde
 
 async function open(options) {
   const context = await browser.newContext({ ...options, httpCredentials });
+  // Testläufe sollen nicht in der Statistik landen: Das Zählskript wird durch ein leeres ersetzt.
+  await context.route('https://stats.stephan-kleikamp.de/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
   const page = await context.newPage();
   page.setDefaultTimeout(90_000);
   // Treiber-Hinweise von SwiftShader sind keine Fehler der Seite.
@@ -89,6 +91,8 @@ try {
   // Die Marke von Electronic Arts darf in der Oberfläche nicht vorkommen.
   assert.doesNotMatch(await page.content(), new RegExp(['sim', 'city'].join(''), 'i'));
   assert.ok(await page.isHidden('#resume'), 'ohne Spielstand kein „Weiterspielen“');
+  assert.equal(await page.getAttribute('script[data-app]', 'data-app'), 'kleiki-town');
+  assert.equal(await page.getAttribute('footer a[href*=datenschutz]', 'href'), 'https://stephan-kleikamp.de/datenschutz.html#kleikitown');
   step('Titelbild mit Pflicht-Hinweis, Engine geladen');
 
   await start(page);

@@ -82,7 +82,7 @@
 ////////////////////////////////////////////////////////////////////////
 
 /*
- * Classic SimCity/Micropolis save files are big-endian on disk.
+ * Classic Micropolis save files are big-endian on disk.
  *
  * The original game came from Macintosh/Motorola systems, and the file format
  * remains a stream of big-endian 16-bit words. Runtime memory may be big-endian

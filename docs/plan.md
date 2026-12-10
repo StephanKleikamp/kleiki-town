@@ -1,8 +1,8 @@
 # Plan
 
 Name (von Stephan gewählt, 2026-12-10): **Kleiki-Town**,
-geplante Adresse `kleiki-town.stephan-kleikamp.de`.
-Jede Phase wird einzeln mit Stephan abgestimmt, vor dem Live-Schalten wird gefragt.
+Adresse `kleiki-town.stephan-kleikamp.de`.
+Jede Phase wurde einzeln mit Stephan abgestimmt.
 
 ## Feste Regeln aus den Lizenzen
 
@@ -10,8 +10,7 @@ Jede Phase wird einzeln mit Stephan abgestimmt, vor dem Live-Schalten wird gefra
 - Die Marke von Electronic Arts (siehe Lizenzhinweis) kommt in eigenen Texten nicht vor.
 - Pflicht-Hinweis zur Marke mit Link auf Titelbild und unter „Über“.
 - Als veränderte Fassung kennzeichnen, Link „Quellcode“ im Spiel.
-- Das GitHub-Repo ist privat, solange das Spiel nicht veröffentlicht ist, und wird
-  spätestens mit der Veröffentlichung öffentlich (GPL).
+- Das GitHub-Repo ist öffentlich, solange das Spiel öffentlich ist (GPL).
 
 ## Phasen
 
@@ -31,7 +30,7 @@ Jede Phase wird einzeln mit Stephan abgestimmt, vor dem Live-Schalten wird gefra
 5. **Speichern & Extras** – gebaut (2026-12-10): Spielstände im Browser, `.cty`-Import/-Export,
    Screenshot, PWA. Der optionale KI-Berater über Groq ist nicht gebaut: Er braucht einen
    eigenen Server und einen Datenschutz-Absatz zu Groq.
-6. **Veröffentlichung:** Repo öffentlich, Dockerfile (nginx), Coolify, Subdomain, Karte unter
+6. **Veröffentlichung** – erledigt (2026-12-10): Repo öffentlich, Dockerfile (nginx), Coolify, Subdomain, Karte unter
    „Spiele“, Abschnitt in der Datenschutzerklärung (ohne Berater: keine Cookies, nur
    localStorage und Cache Storage, siehe README; keine Drittdienste), Cockpit-Tracker, Monitor auf
    status.stephan-kleikamp.de. CSP: `script-src 'self' 'wasm-unsafe-eval'`.

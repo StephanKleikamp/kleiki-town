@@ -28,6 +28,10 @@ Bürger, Datenschichten für die Einblendungen, eine Kennung je beweglicher Figu
 das Speichern einer Stadt in eine Datei).
 Das Verhalten der Simulation ändert sich dadurch nicht.
 
+Vor der Veröffentlichung entfernt: der Markenname von Electronic Arts, wo er nicht
+Teil eines Lizenztexts war (drei Kommentare in `emscripten.cpp` und `fileio.cpp`,
+sieben Bytes Speicherreste im Verlaufsteil von `cities/neatmap.cty`).
+
 ## Bau
 
 Emscripten 7.0.4, `-O2`, zusätzlich `-sDYNAMIC_EXECUTION=0`: Die Engine braucht
