@@ -543,6 +543,95 @@ try {
   await phone.tap('#report form button');
   step('Handy: Bericht passt auf den Bildschirm');
 
+  // --- Aquarium: erst eine eigene Stadt, dann der KI zusehen ---
+  const tank = await open({ viewport: { width: 800, height: 500 } });
+  await start(tank);
+  const saves = () => tank.evaluate(() => Object.fromEntries(
+    ['auto', '1'].map((slot) => [slot, JSON.parse(localStorage.getItem(`kleiki-town.save.${slot}`))?.name ?? null])));
+  const leaving = () => tank.evaluate(() => dispatchEvent(new Event('pagehide'))); // speichert sofort
+  const zones = () => tank.evaluate(() => window.kleiki.engine.map().filter((word) => word & 0x400).length);
+  await buildingSite(tank);
+  await tank.click('[data-tool="res"]');
+  await tank.mouse.click(...(await onTile(tank, 60, 50)));
+  await tank.keyboard.press('Escape');
+  await leaving();
+  const own = (await saves()).auto;
+  assert.ok(own, 'eigene Stadt nicht gespeichert');
+
+  await tank.click('#menu-aquarium');
+  await tank.waitForSelector('#aquarium:not([hidden])');
+  assert.equal(await tank.locator('.hud').isVisible(), false);
+  assert.equal(await tank.locator('footer').isVisible(), false);
+  await tank.waitForFunction(() => window.kleiki.engine.map().filter((word) => word & 0x400).length >= 3, null, WAIT);
+  const angle = (await camera(tank)).angle;
+  await cameraUntil(tank, (c) => Math.abs(c.angle - angle) > 0.05, 'Kameraflug');
+  // Zeitraffer, damit im Test eine Stadt entsteht
+  await tank.evaluate(() => {
+    for (let i = 0; i < 200; i++) {
+      window.kleiki.engine.tick(24);
+      window.kleiki.aquarium.advance(24, 0.05);
+    }
+  });
+  const built = await zones();
+  assert.ok(built > 40, `nur ${built} Gebäude`);
+  assert.match(await tank.locator('#aquarium-stats').textContent(), /Jahr \d{4} · [\d.]+ Einwohner/);
+  await leaving();
+  assert.deepEqual(await saves(), { auto: own, 1: null });
+  step(`Aquarium: die KI baut (${built} Gebäude), die Kamera kreist, nichts wird überschrieben`);
+
+  await tank.click('#aquarium');
+  await tank.waitForSelector('#aquarium', { state: 'hidden' });
+  assert.equal(await tank.locator('.hud').isVisible(), true);
+  const standing = await zones();
+  const city = await text(tank, 'city-name');
+  await tank.waitForTimeout(4000);
+  assert.ok((await zones()) <= standing + 1, 'die KI baut weiter'); // höchstens ein Krankenhaus
+  await tank.click('[data-speed="0"]');
+  await tank.click('#menu-aquarium');
+  assert.equal(await tank.locator('#aquarium-name').textContent(), city);
+  await tank.keyboard.press('Escape');
+  await tank.waitForSelector('#aquarium', { state: 'hidden' });
+  step('Aquarium: Tippen gibt die Leisten zurück, mit 🐠 baut die KI an derselben Stadt weiter');
+
+  await tank.click('#menu-budget');
+  await tank.locator('#budget input[type="range"]').first().fill('9');
+  await tank.click('#budget form button');
+  await leaving();
+  assert.deepEqual(await saves(), { auto: city, 1: own });
+  step('Aquarium-Stadt übernommen: Die eigene Stadt zieht auf Speicherplatz 1 um');
+
+  // --- Berater (Antwort nachgemacht, Groq wird beim Testen nicht gefragt) ---
+  let sent = null;
+  let status = 200;
+  await tank.context().route('**/api/berater', (route) => {
+    sent = route.request().postDataJSON();
+    const body = status === 200 ? { text: 'Die Stadt wächst.\n1. Mehr Parks.\n2. Steuern senken.\n3. Polizei bauen.' } : { error: 'wait', seconds: 120 };
+    return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  await tank.click('#menu-advisor');
+  assert.equal(sent, null, 'schon beim Öffnen gesendet');
+  await tank.click('#advisor-ask');
+  await tank.waitForFunction(() => document.getElementById('advisor-answer').textContent.includes('Mehr Parks'), null, WAIT);
+  assert.ok(sent.population > 0 && sent.tax === 9, JSON.stringify(sent));
+  assert.ok(Object.entries(sent).every(([key, value]) => key === 'problems' || typeof value === 'number'), JSON.stringify(sent));
+  status = 429;
+  await tank.click('#advisor-ask');
+  await tank.waitForFunction(() => document.getElementById('advisor-answer').textContent.includes('2 Minuten'), null, WAIT);
+  await tank.click('#advisor form button');
+  step('Berater: sendet erst auf Knopfdruck und nur Zahlen, zeigt Tipps und die Bremse');
+  // Die absichtlich abgewiesene Anfrage meldet der Browser selbst.
+  problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('429')));
+
+  await phone.tap('#menu-advisor');
+  const dialog = await phone.locator('#advisor').boundingBox();
+  assert.ok(dialog.x >= 0 && dialog.x + dialog.width <= 390, JSON.stringify(dialog));
+  await phone.tap('#advisor form button');
+  await phone.tap('#menu-aquarium');
+  await phone.waitForSelector('#aquarium:not([hidden])');
+  await phone.tap('#aquarium');
+  await phone.waitForSelector('#aquarium', { state: 'hidden' });
+  step('Handy: Berater passt auf den Bildschirm, Aquarium startet und endet mit Tippen');
+
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
 } finally {

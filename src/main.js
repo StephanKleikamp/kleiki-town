@@ -4,7 +4,7 @@ import createModule from './engine/wasm/micropolisengine.js';
 import wasmUrl from './engine/wasm/micropolisengine.wasm?url';
 import dataUrl from './engine/wasm/micropolisengine.data?url';
 import { createEngine, isCityFile } from './engine/engine.js';
-import { AUTO_SLOT, capture, createStore, fileName, restore } from './game/saves.js';
+import { AUTO_SLOT, capture, createStore, fileName, restore, SLOTS } from './game/saves.js';
 import { CITIES, message, MONTHS, SCENARIO_LOST, SCENARIO_WON, SCENARIOS } from './game/texts.js';
 import { CityView, tileCenter } from './render/cityView.js';
 import { createStage } from './render/stage.js';
@@ -17,6 +17,8 @@ import { buildMessage, createToolbar } from './ui/toolbar.js';
 import { createNotices } from './ui/notices.js';
 import { createDialogs } from './ui/dialogs.js';
 import { createViewTools } from './ui/viewtools.js';
+import { createAquarium, WATCH_SPEED } from './ui/aquarium.js';
+import { createAdvisor } from './ui/advisor.js';
 import { createSavesDialog, describe } from './ui/savesDialog.js';
 import { download } from './ui/download.js';
 
@@ -39,6 +41,8 @@ let dayClock = 0; // Sekunden, die das Spiel gelaufen ist
 let night = 0;
 let building = null; // Zeiger und Tasten beim Bauen
 let notices = null;
+let aquarium = null; // die Stadt baut sich selbst
+let advisor = null; // Tipps von der KI
 let dialogs = null;
 let cityName = '';
 let funding = []; // Prozentsätze vor dem Jahreswechsel
@@ -47,6 +51,8 @@ let speed = 16; // Simulationsschritte pro Sekunde
 // überschriebe schon das Ansehen einer Beispielstadt die eigene.
 let touched = false;
 let sinceSave = 0;
+let fromAquarium = false; // noch nie selbst verändert
+let keepOut = false; // diese Stadt nicht automatisch speichern
 
 let storage = null;
 try {
@@ -58,10 +64,34 @@ const store = createStore(storage);
 
 function autosave() {
   sinceSave = 0;
-  if (touched) store.write(AUTO_SLOT, capture(engine, cityName));
+  if (touched && !keepOut) store.write(AUTO_SLOT, capture(engine, cityName));
 }
 
-const changed = () => (touched = true);
+function changed() {
+  if (fromAquarium) {
+    fromAquarium = false;
+    aquarium.claim();
+    keepOut = !moveOldSave();
+  }
+  touched = true;
+}
+
+/**
+ * Wer in einer Aquarium-Stadt weiterbaut, soll die eigene Stadt nicht verlieren:
+ * Sie zieht vorher auf einen freien Speicherplatz um.
+ * @returns {boolean} false: kein Platz, die alte bleibt wo sie ist
+ */
+function moveOldSave() {
+  const old = store.read(AUTO_SLOT);
+  if (!old) return true;
+  const free = SLOTS.find((slot) => !store.read(slot));
+  const moved = free && store.write(free, old);
+  const text = moved
+    ? `Deine Stadt „${old.name}“ liegt jetzt auf Speicherplatz ${free}.`
+    : 'Alle Speicherplätze sind voll. Sichere diese Stadt selbst mit 💾.';
+  notices.show({ text, tone: 'info' }, -1, -1, 'saves');
+  return !!moved;
+}
 
 function onEvent(name, data) {
   if (name === 'updateDemand') Object.assign(demand, data);
@@ -144,13 +174,15 @@ function frame(now) {
   // Solange ein Fenster offen ist, steht die Zeit.
   const running = !document.querySelector('dialog[open]');
   const dt = Math.max(0, Math.min(now - last, 100)) / 1000;
-  const moving = running && speed > 0;
-  budget += running ? dt * speed : 0;
+  const pace = aquarium.watching ? WATCH_SPEED : speed;
+  const moving = running && pace > 0;
+  budget += running ? dt * pace : 0;
   last = now;
   const steps = Math.floor(budget);
   budget -= steps;
   funding = percentages();
   engine.tick(steps);
+  if (aquarium.watching && running) aquarium.advance(steps, dt);
 
   sinceSave += dt;
   if (sinceSave >= AUTOSAVE) autosave();
@@ -179,6 +211,10 @@ function frame(now) {
 function openCity(name, load) {
   autosave(); // die verlassene Stadt nicht verlieren
   touched = false;
+  fromAquarium = false;
+  keepOut = false;
+  aquarium.forget();
+  advisor.reset();
   notices.clear();
   cityName = name;
   setText('city-name', name);
@@ -291,8 +327,33 @@ function setUpBuilding() {
   markTool(null);
 }
 
-/** @param {object} [save]  Spielstand zum Weiterspielen */
-function startGame(save) {
+function setUpAquarium() {
+  aquarium = createAquarium({
+    engine,
+    stage,
+    openCity(name, load) {
+      openCity(name, load);
+      fromAquarium = true;
+    },
+    onEnter() {
+      building.select(null);
+      autosave(); // eigene Änderungen sichern, ab jetzt baut die KI
+      touched = false;
+    },
+    onLeave() {
+      notices.clear();
+      notices.show({ text: 'Jetzt baust du. Mit 🐠 macht die KI weiter.', tone: 'info' }, -1, -1, 'aquarium');
+      $('map').focus({ preventScroll: true });
+    },
+  });
+  $('menu-aquarium').addEventListener('click', () => aquarium.enter());
+}
+
+/**
+ * @param {object} [save]  Spielstand zum Weiterspielen
+ * @param {boolean} [watch]  gleich ins Aquarium
+ */
+function startGame(save, watch = false) {
   sounds.unlock(); // geht nur aus einem Klick heraus
   // Ab jetzt auch ohne Netz. Beim Entwickeln würde der Zwischenspeicher stören.
   if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch((error) => console.warn('Kein Offline-Speicher:', error));
@@ -311,10 +372,13 @@ function startGame(save) {
   setUpBuilding();
   setUpGame();
   setUpSaving();
+  setUpAquarium();
+  advisor = createAdvisor({ engine });
   if (save) loadSave(save);
+  else if (watch) aquarium.enter();
   else openExample(START_CITY);
   $('debug').hidden = !DEBUG;
-  if (DEBUG) window.kleiki = { engine, view, stage, life, sounds };
+  if (DEBUG) window.kleiki = { engine, view, stage, life, sounds, aquarium };
   // Handys stellen den Ton manchmal wieder ab, die nächste Berührung weckt ihn.
   addEventListener('pointerdown', () => sounds.enabled && sounds.unlock());
   // Den Bedienhinweis nach der ersten Berührung der Karte ausblenden.
@@ -333,6 +397,7 @@ for (const button of document.querySelectorAll('[data-speed]')) {
 }
 $('about-open').addEventListener('click', () => $('about').showModal());
 $('start').addEventListener('click', () => startGame());
+$('watch').addEventListener('click', () => startGame(null, true));
 
 const resumable = store.read(AUTO_SLOT);
 if (resumable) {
@@ -352,6 +417,7 @@ try {
   });
   $('start').textContent = resumable ? 'Neu anfangen' : 'Stadt starten';
   $('start').disabled = false;
+  $('watch').disabled = false;
   $('resume').disabled = false;
 } catch (error) {
   console.error(error);

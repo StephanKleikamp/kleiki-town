@@ -1,16 +1,30 @@
   <h2 id="kleikitown">39. Kleiki-Town (kleiki-town.stephan-kleikamp.de)</h2>
   <p>
-    Bei diesem Städtebauspiel läuft alles auf Ihrem Gerät: die Simulation (WebAssembly), die 3D-Grafik und die Klänge, die
-    Ihr Browser selbst erzeugt (Web Audio, es wird nichts aufgenommen). Ihre Städte, Eingaben und Dateien werden weder an
-    den Server noch an Dritte übermittelt. Es gibt keine Konten, keine Bestenliste und keinen KI-Anbieter. Alle Dateien
-    liefert mein Server selbst aus. Zugriffsprotokolle mit Besucher-IPs führt der Webserver nicht (siehe Abschnitt 2). Die
-    Seitenaufrufe zählt das Cockpit cookiefrei (siehe Abschnitt 28).
+    Dieses Städtebauspiel läuft auf Ihrem Gerät: die Simulation (WebAssembly), die 3D-Grafik, die Klänge, die Ihr Browser
+    selbst erzeugt (Web Audio, es wird nichts aufgenommen), und die Bau-KI des Aquarium-Modus, die selbstständig eine Stadt
+    wachsen lässt. Ihre Städte, Eingaben und Dateien werden weder an den Server noch an Dritte übermittelt. Die einzige
+    Ausnahme sind Kennzahlen Ihrer Stadt, wenn Sie den KI-Berater fragen (siehe unten). Es gibt keine Konten und keine
+    Bestenliste. Alle Dateien liefert mein Server selbst aus. Zugriffsprotokolle mit Besucher-IPs führt der Webserver nicht
+    (siehe Abschnitt 2). Die Seitenaufrufe zählt das Cockpit cookiefrei (siehe Abschnitt 28).
+  </p>
+  <p>
+    <strong>KI-Berater:</strong> Nur wenn Sie im Spiel das Fenster „Berater“ öffnen und auf „Berater fragen“ klicken,
+    sendet Ihr Browser Kennzahlen Ihrer Stadt an meinen Server: Spieljahr, Kasse, Steuersatz, Einnahmen und Unterhalt,
+    Einwohnerzahl und ihre Veränderung, Bewertung und Zufriedenheit, Nachfrage, Zahl der Gebiete, Kraftwerke und Wachen,
+    Anteile des Unterhalts, Werte zu Kriminalität, Verschmutzung und Verkehr und die häufigsten Beschwerden der Bürger.
+    Das sind ausschließlich Zahlen aus dem Spiel, kein Stadtname, keine Karte und kein von Ihnen eingegebener Text. Mein
+    Server schickt sie an den KI-Anbieter Groq, der daraus die Tipps formuliert; Ihre IP-Adresse erhält Groq dabei nicht.
+    Für Groq gelten dieselben Angaben wie beim Beschwerdegenerator (Abschnitt 6). Auf meinem Server werden Kennzahlen und
+    Antwort nicht gespeichert. Damit niemand den Dienst überlastet, hält der Server etwa zehn Minuten lang einen Kurzwert
+    (Hash) Ihrer IP-Adresse im Arbeitsspeicher. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (die von Ihnen angeforderte
+    Funktion), für den Schutz vor Überlastung Art. 6 Abs. 1 lit. f DSGVO.
   </p>
   <p>
     <strong>Spielstände im Browser:</strong> Ihr Browser speichert Städte lokal (localStorage):
     <code>kleiki-town.save.auto</code> (automatisch, erst nachdem Sie selbst etwas getan haben, etwa gebaut oder eine
-    Stadt geladen) sowie <code>kleiki-town.save.1</code> bis <code>kleiki-town.save.3</code> (nur nach Klick auf „Hier
-    speichern“ oder „Überschreiben“). Ein Spielstand enthält die Karte, den Namen der Stadt, Spielwerte wie Kasse,
+    Stadt geladen) sowie <code>kleiki-town.save.1</code> bis <code>kleiki-town.save.3</code> (nach Klick auf „Hier
+    speichern“ oder „Überschreiben“; außerdem zieht Ihre bisherige Stadt auf einen freien Platz um, wenn Sie in einer
+    Stadt aus dem Aquarium-Modus weiterbauen, damit sie nicht überschrieben wird). Ein Spielstand enthält die Karte, den Namen der Stadt, Spielwerte wie Kasse,
     Einwohnerzahl und Schwierigkeit und den Zeitpunkt des Speicherns. Die Plätze 1 bis 3 löschen Sie im Spiel unter
     „Speichern und Laden“, alles zusammen über die Browserdaten.
   </p>

@@ -28,9 +28,12 @@ Jede Phase wurde einzeln mit Stephan abgestimmt.
    Monster in 3D; Rauch, Feuer, Tag/Nacht, Geräusche; Einblendungen für Verkehr,
    Kriminalität, Verschmutzung, Bodenwert.
 5. **Speichern & Extras** – gebaut (2026-12-10): Spielstände im Browser, `.cty`-Import/-Export,
-   Screenshot, PWA. Der optionale KI-Berater über Groq ist nicht gebaut: Er braucht einen
-   eigenen Server und einen Datenschutz-Absatz zu Groq.
+   Screenshot, PWA. Der KI-Berater über Groq kam nach der Veröffentlichung dazu (Phase 7).
 6. **Veröffentlichung** – erledigt (2026-12-10): Repo öffentlich, Dockerfile (nginx), Coolify, Subdomain, Karte unter
    „Spiele“, Abschnitt in der Datenschutzerklärung (ohne Berater: keine Cookies, nur
    localStorage und Cache Storage, siehe README; keine Drittdienste), Cockpit-Tracker, Monitor auf
    status.stephan-kleikamp.de. CSP: `script-src 'self' 'wasm-unsafe-eval'`.
+7. **Aquarium und Berater** – erledigt (2026-12-10, Wunsch nach der Veröffentlichung):
+   eigene Bau-KI im Browser (`src/ai/mayor.js`), Zuschauen im Vollbild mit Kameraflug und
+   Übernehmen per Tippen; KI-Berater auf Knopfdruck über Groq, dem nur Zahlen der Stadt
+   geschickt werden. Datenschutz-Abschnitt 39 vorher ergänzt.

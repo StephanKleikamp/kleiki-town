@@ -127,6 +127,9 @@ export function createStage(canvas, view) {
     sun.intensity = THREE.MathUtils.lerp(DAY.sunPower, NIGHT.sunPower, value);
   }
 
+  const offset = new THREE.Vector3();
+  const orbit = new THREE.Spherical();
+
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -179,6 +182,20 @@ export function createStage(canvas, view) {
       camera.position.z += z - controls.target.z;
       controls.target.set(x, 0, z);
       controls.update();
+    },
+
+    /** Aquarium: langsam um den Blickpunkt kreisen und sanft zum Ziel gleiten. */
+    fly(seconds, x, z, distance) {
+      const { target } = controls;
+      orbit.setFromVector3(offset.subVectors(camera.position, target));
+      const ease = 1 - Math.exp(-seconds / 4);
+      target.x += (x - target.x) * ease;
+      target.z += (z - target.z) * ease;
+      // Hochkant braucht mehr Abstand, damit gleich viel zu sehen ist.
+      orbit.radius += (distance * (camera.aspect < 1 ? 1.35 : 1) - orbit.radius) * ease;
+      orbit.phi += (TILT - orbit.phi) * ease;
+      orbit.theta += seconds * 0.05;
+      camera.position.setFromSpherical(orbit).add(target);
     },
 
     /** Kamera auf einen Punkt der Karte richten, Blick nach Norden. */

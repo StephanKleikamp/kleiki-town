@@ -21,6 +21,7 @@
     <button id="resume" type="button" hidden disabled></button>
     <small id="resume-detail" class="note" hidden></small>
     <button id="start" type="button" disabled>Engine lädt …</button>
+    <button id="watch" type="button" disabled>🐠 Aquarium: nur zuschauen</button>
     <p class="note">Kostenlos und ohne Anmeldung. Deine Städte werden nur in deinem Browser gespeichert.</p>
     <p class="legal">
       Veränderte Fassung des freien Quellcodes von Micropolis (GPL-3.0).<br>
@@ -38,6 +39,7 @@
           <button type="button" id="menu-budget" aria-label="Haushalt" title="Haushalt">💰<span>Haushalt</span></button>
           <button type="button" id="menu-report" aria-label="Bericht" title="Bericht">📊<span>Bericht</span></button>
           <button type="button" id="menu-disasters" aria-label="Katastrophen" title="Katastrophen">🌪️<span>Katastrophen</span></button>
+          <button type="button" id="menu-advisor" aria-label="Berater" title="Berater">🧑‍💼<span>Berater</span></button>
         </nav>
         <div class="speeds" role="group" aria-label="Tempo">
           <button type="button" data-speed="0" aria-label="Pause" title="Pause">❚❚</button>
@@ -56,6 +58,7 @@
       <div class="underbar">
         <ul id="notices" aria-live="polite" aria-label="Meldungen"></ul>
         <div class="viewtools" role="group" aria-label="Ansicht">
+          <button type="button" id="menu-aquarium" aria-label="Aquarium: zuschauen, wie eine Stadt von selbst wächst" title="Aquarium: zuschauen, wie eine Stadt von selbst wächst">🐠</button>
           <button type="button" id="menu-save" aria-label="Speichern und Laden" title="Speichern und Laden">💾</button>
           <button type="button" id="photo" aria-label="Bild von der Stadt speichern" title="Bild von der Stadt speichern">📷</button>
           <button type="button" id="layers-button" aria-label="Einblendungen" title="Einblendungen" aria-expanded="false" aria-controls="layers">🔍</button>
@@ -78,6 +81,10 @@
       </div>
       <nav id="tools" aria-label="Bauwerkzeuge"></nav>
     </div>
+    <button id="aquarium" type="button" aria-label="Aquarium beenden und selbst weiterbauen" hidden>
+      <span class="pill tip">Tippen, um selbst weiterzubauen</span>
+      <span class="pill"><strong id="aquarium-name"></strong> <span id="aquarium-stats"></span></span>
+    </button>
     <pre id="debug" hidden></pre>
   </main>
 
@@ -130,6 +137,15 @@
     <div id="disaster-list" class="choices small"></div>
     <label class="check"><input id="random-disasters" type="checkbox" checked> Katastrophen passieren auch von selbst</label>
     <p class="note">Tornado und Monster ziehen eine Weile durch die Stadt. Mit „Hinsehen“ in der Meldung springst du hin.</p>
+    <form method="dialog"><button>Schließen</button></form>
+  </dialog>
+
+  <dialog id="advisor" class="panel">
+    <h2 tabindex="-1" autofocus>Berater</h2>
+    <p class="note">Eine KI sieht sich die Zahlen deiner Stadt an und gibt dir drei Tipps. Dafür gehen nur Zahlen wie Einwohner, Kasse und Nachfrage an unseren Server und an Groq (USA), kein Name und keine Karte.
+      <a href="https://stephan-kleikamp.de/datenschutz.html#kleikitown" target="_blank" rel="noopener">Datenschutz</a></p>
+    <button id="advisor-ask" type="button" class="primary">Berater fragen</button>
+    <p id="advisor-answer" aria-live="polite"></p>
     <form method="dialog"><button>Schließen</button></form>
   </dialog>
 

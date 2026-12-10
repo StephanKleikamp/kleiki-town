@@ -19,6 +19,9 @@ und Einblendungen für Verkehr, Verschmutzung, Kriminalität und Bodenwert.
 Städte lassen sich im Browser speichern (drei Plätze und automatisch), als
 `.cty`-Datei herunterladen und öffnen, als Bild festhalten; das Spiel ist als App
 installierbar und läuft ohne Netz.
+Dazu der **Aquarium-Modus** (eine Bau-KI im Browser lässt eine Stadt wachsen, die
+Kamera kreist, ein Tippen übergibt) und der **KI-Berater** (drei Tipps auf
+Knopfdruck, über Groq).
 Die 3D-Karte ist auf Mac und iPad getestet. Veröffentlicht am 2026-12-10.
 Entstehungsgeschichte: [docs/plan.md](docs/plan.md).
 
@@ -27,7 +30,7 @@ Entstehungsgeschichte: [docs/plan.md](docs/plan.md).
 ```bash
 npm install
 npm run dev                      # Entwicklungsserver
-npm test                         # alles, was ohne Browser geht (54 Tests)
+npm test                         # alles, was ohne Browser geht (68 Tests)
 npm run build                    # nach dist/
 node test/browser.mjs <url>      # Browser-Test gegen eine laufende Instanz (einige Minuten)
 node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
@@ -41,8 +44,11 @@ dann die normale Engine bauen und `src/engine/wasm` mit einchecken.
 
 ## Betrieb
 
-Läuft unter <https://kleiki-town.stephan-kleikamp.de> als statische Seite (nginx,
-siehe `Dockerfile` und `nginx.conf`); ein Push auf `main` veröffentlicht die neue Fassung.
+Läuft unter <https://kleiki-town.stephan-kleikamp.de>: nginx liefert das Spiel aus,
+daneben läuft im selben Container der KI-Berater (`server/advisor.js`, Node ohne
+Abhängigkeiten, `start.sh`). Er braucht die Umgebungsvariable `GROQ_API_KEY`; fehlt
+sie, meldet er sich als nicht erreichbar und das Spiel läuft sonst normal. Ein Push
+auf `main` veröffentlicht die neue Fassung.
 Lokal genauso bauen:
 
 ```bash
@@ -53,7 +59,8 @@ Die Seite zählt Aufrufe ohne Cookies über `stats.stephan-kleikamp.de` (Skript 
 `index.html`, erlaubt in der CSP). Wer eine eigene Kopie betreibt, nimmt beides heraus.
 Der Datenschutz-Text zum Spiel liegt in
 [docs/datenschutz-abschnitt-39.html](docs/datenschutz-abschnitt-39.html); ändert sich,
-was im Browser gespeichert wird, muss er mitgeändert werden.
+was im Browser gespeichert wird oder was an den Berater geht, muss er mitgeändert
+werden.
 
 ## Aufbau
 
@@ -80,6 +87,11 @@ was im Browser gespeichert wird, muss er mitgeändert werden.
 - `src/ui/savesDialog.js` – Fenster „Speichern und Laden“, Dateien
 - `src/sw.js` – Service Worker; `vite.config.js` setzt beim Bauen die Dateiliste davor
 - `public/` – Symbol (`icon.svg`, daraus die PNGs), Manifest, Lizenztexte
+- `src/ai/mayor.js` – die Bau-KI (ohne Grafik)
+- `src/ui/aquarium.js` – Aquarium-Modus: Takt der Bau-KI, Kameraflug, Anzeige
+- `src/game/adviceFields.js` – die Zahlen, die der Berater bekommt (Browser und Server)
+- `src/game/advice.js`, `src/ui/advisor.js` – Zahlen aus der Engine lesen, Fenster
+- `server/advisor.js` – nimmt die Zahlen an, fragt Groq, bremst
 - `src/main.js` – Spieltakt und Oberfläche
 - `vendor/micropolis/` – C++-Quellcode und Städte, Änderungen in
   [AENDERUNGEN.md](vendor/micropolis/AENDERUNGEN.md)
@@ -165,6 +177,23 @@ was im Browser gespeichert wird, muss er mitgeändert werden.
   mit 401 (Passwortschutz), meldet er sich ab, damit der Browser nach dem Passwort fragt.
 - Eine neue Fassung lädt beim nächsten Öffnen aus dem Netz; ohne Netz gilt die alte,
   bis alle Tabs einmal geschlossen waren.
+
+## Gut zu wissen über Aquarium und Berater
+
+- Die Bau-KI legt ein Raster aus Blöcken (4 × 2 Gebiete) auf das größte
+  zusammenhängende Stück Land, mit Industrie auf einer Seite, und baut, wonach
+  gefragt wird. Geht das Geld aus, bekommt sie Zuschuss.
+- Über Straßen mit Verkehr nimmt die Engine keine Stromleitung an; die KI reißt das
+  Feld kurz ab und baut es neu.
+- Eine neue Stadt beginnt nach 80 Spieljahren oder wenn kein Platz mehr ist, außer
+  man hat selbst daran weitergebaut.
+- Eine Aquarium-Stadt wird erst gespeichert, wenn man selbst etwas ändert. Die
+  bisherige automatisch gespeicherte Stadt zieht dann auf einen freien Speicherplatz
+  um; ist keiner frei, bleibt sie, und die neue wird nicht automatisch gespeichert.
+- Der Berater bekommt nur Zahlen (`clean()` verwirft alles andere), kein freier Text
+  gelangt in den Prompt.
+- Bremse: 5 Fragen je Anschluss in 10 Minuten, 4 je Minute und 300 je Tag insgesamt,
+  weil sich mehrere Apps das Groq-Kontingent teilen.
 
 ## Lizenz
 

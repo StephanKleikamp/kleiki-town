@@ -35,6 +35,27 @@ button:disabled { opacity: 0.6; cursor: default; }
 #start, #resume { background: var(--accent); border-color: var(--accent); color: #0b1a10; font-weight: 600; }
 #start.secondary { background: var(--card); border-color: #334155; color: var(--text); font-weight: 400; }
 #resume-detail { margin: 0.3rem 0 0.9rem; }
+#watch { margin-top: 0.6rem; }
+
+/* Aquarium: nur die Stadt. Der ganze Bildschirm ist der Knopf zurück. */
+body.watching .hud, body.watching .dock, body.watching footer { display: none; }
+#aquarium {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0 0.5rem max(1rem, env(safe-area-inset-bottom));
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+#aquarium:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+#aquarium .pill { background: rgb(16 21 28 / 0.7); }
+#aquarium .tip { animation: fade 1s ease 7s forwards; }
+@keyframes fade { to { opacity: 0; } }
 
 body.playing { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 #game { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
@@ -264,6 +285,9 @@ fieldset { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.6rem 0; b
 .choices button { display: flex; flex-direction: column; text-align: left; background: var(--bg); padding: 0.5rem 0.7rem; }
 .choices small { color: var(--muted); line-height: 1.35; }
 .check { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+
+#advisor-answer { white-space: pre-line; }
+#advisor-answer:empty { display: none; }
 
 .slider { display: grid; grid-template-columns: 1fr auto; gap: 0 0.75rem; margin: 0.6rem 0; }
 .slider output { font-variant-numeric: tabular-nums; font-size: 0.85rem; color: var(--muted); text-align: right; }
