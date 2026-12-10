@@ -101,21 +101,59 @@ dd { margin: 0; font-size: 1rem; font-variant-numeric: tabular-nums; white-space
   .demand span::after { line-height: 1.2rem; }
 }
 
-#hint {
+/* Unten: Meldung und Werkzeugleiste, darunter die Fußzeile. */
+.dock {
   position: absolute;
-  left: 50%;
-  bottom: 3.2rem;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 1rem);
+  left: max(0.5rem, env(safe-area-inset-left));
+  right: max(0.5rem, env(safe-area-inset-right));
+  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 2.4rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+.pill {
+  max-width: 100%;
   margin: 0;
   padding: 0.35rem 0.75rem;
-  background: rgb(16 21 28 / 0.8);
+  background: rgb(16 21 28 / 0.86);
   border-radius: 1rem;
   font-size: 0.8rem;
   text-align: center;
-  pointer-events: none;
 }
+#status { display: flex; flex-direction: column; }
+#message { font-size: 0.95rem; }
+#message.bad { color: #ff8a80; }
+#status small { color: var(--muted); }
+#tools {
+  display: flex;
+  gap: 0.2rem;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.3rem;
+  background: rgb(16 21 28 / 0.9);
+  border-radius: 0.75rem;
+  pointer-events: auto;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+}
+#tools button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.2rem;
+  padding: 0.25rem 0.3rem;
+  line-height: 1.25;
+}
+#tools .icon { font-size: 1.25rem; }
+#tools .name { font-size: 0.7rem; }
+#tools .price { min-height: 0.8rem; font-size: 0.65rem; color: var(--muted); }
+#tools button.on { background: var(--accent); border-color: var(--accent); color: #0b1a10; }
+#tools button.on .price { color: #0b1a10; }
+#map.building { cursor: crosshair; }
+#map.panning { cursor: grab; }
 .for-touch { display: none; }
 @media (pointer: coarse) {
   .for-touch { display: inline; }
@@ -124,7 +162,7 @@ dd { margin: 0; font-size: 1rem; font-variant-numeric: tabular-nums; white-space
 #debug {
   position: absolute;
   left: 0.5rem;
-  bottom: 6rem;
+  bottom: 11rem;
   margin: 0;
   padding: 0.5rem;
   max-width: calc(100% - 1rem);

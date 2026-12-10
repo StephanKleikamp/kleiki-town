@@ -12,7 +12,7 @@
     <h1>Kleiki-Town</h1>
     <p class="claim">Baue und verwalte deine eigene Stadt.</p>
     <button id="start" type="button" disabled>Engine lädt …</button>
-    <p class="note">Entwicklungsstand: Du kannst Städte in 3D ansehen. Selbst bauen folgt.</p>
+    <p class="note">Entwicklungsstand: Du kannst Städte ansehen und darin bauen. Gespeichert wird noch nichts.</p>
     <p class="legal">
       Veränderte Fassung des freien Quellcodes von Micropolis (GPL-3.0).<br>
       <a href="https://www.micropolis.com" target="_blank" rel="noopener">Micropolis is a registered trademark of Micropolis Corporation (Micropolis GmbH) and is licensed here as a courtesy of the owner under the Micropolis Public Name License.</a>
@@ -40,10 +40,18 @@
         <div><dt>Nachfrage</dt><dd id="demand" class="demand" role="img"><span data-zone="W"></span><span data-zone="G"></span><span data-zone="I"></span></dd></div>
       </dl>
     </header>
-    <p id="hint">
-      <span class="for-mouse">Ziehen: verschieben · Rechte Maustaste: drehen · Mausrad: zoomen</span>
-      <span class="for-touch">Ein Finger: verschieben · Zwei Finger: zoomen und drehen</span>
-    </p>
+    <div class="dock">
+      <p id="hint" class="pill">
+        <span class="for-mouse">Ziehen: verschieben · Rechte Maustaste: drehen · Mausrad: zoomen</span>
+        <span class="for-touch">Ein Finger: verschieben · Zwei Finger: zoomen und drehen</span>
+      </p>
+      <div id="status" class="pill" hidden>
+        <strong id="message" aria-live="polite"></strong>
+        <small class="for-mouse">Klicken oder ziehen: bauen · Rechte Taste: drehen · Leertaste + ziehen: verschieben · Esc: fertig</small>
+        <small class="for-touch">Ein Finger: bauen · Zwei Finger: verschieben und zoomen</small>
+      </div>
+      <nav id="tools" aria-label="Bauwerkzeuge"></nav>
+    </div>
     <pre id="debug" hidden></pre>
   </main>
 

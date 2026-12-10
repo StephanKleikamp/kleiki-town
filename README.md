@@ -9,10 +9,10 @@ Originalprogramm.
 
 ## Stand
 
-Phase 1 gebaut: Die mitgelieferten Städte erscheinen als 3D-Karte, die Simulation
-läuft darin weiter, die Kamera lässt sich mit Maus, Tastatur und Fingern bedienen.
-**Offen:** der Test auf echtem Mac und iPad (hier gibt es keine Grafikkarte).
-Selbst bauen folgt in Phase 2. Noch nicht veröffentlicht.
+Phasen 1 und 2: Die mitgelieferten Städte erscheinen als 3D-Karte, die Simulation
+läuft darin weiter, und man kann bauen und abreißen (Maus oder Finger). Stephan hat
+die 3D-Karte am 2026-12-10 auf Mac und iPad für gut befunden.
+Noch nicht gespeichert wird (Phase 5). Noch nicht veröffentlicht.
 Weitere Phasen: [docs/plan.md](docs/plan.md).
 
 ## Befehle
@@ -20,9 +20,9 @@ Weitere Phasen: [docs/plan.md](docs/plan.md).
 ```bash
 npm install
 npm run dev                      # Entwicklungsserver
-npm test                         # Engine, Kacheln und 3D-Aufbau ohne Browser (17 Tests)
+npm test                         # Engine, Kacheln, 3D-Aufbau und Bauen ohne Browser (25 Tests)
 npm run build                    # nach dist/
-node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau (~3 min)
+node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau (~4 min)
 node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
 tools/build-engine.sh            # Engine neu bauen (braucht nur Docker, ~30 s)
 tools/build-engine.sh debug      # Engine mit AddressSanitizer
@@ -61,6 +61,10 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
 - `src/render/cityView.js` – die Stadt als `InstancedMesh` je Modell (`pool.js`),
   baut nur geänderte Felder neu
 - `src/render/stage.js` – Renderer, Licht, Schatten, Kamera
+- `src/build/tools.js` – Werkzeuge, Preise, getroffene Felder
+- `src/build/builder.js` – Vorschau und Bauen mit der Engine
+- `src/build/input.js` – Zeiger und Tasten beim Bauen
+- `src/render/preview.js`, `src/ui/toolbar.js` – Vorschau in 3D, Werkzeugleiste
 - `src/main.js` – Spieltakt und Oberfläche
 - `vendor/micropolis/` – C++-Quellcode und Städte, Änderungen in
   [AENDERUNGEN.md](vendor/micropolis/AENDERUNGEN.md)
@@ -90,6 +94,18 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
   Bleibt die Bildrate dauerhaft unter 30, schaltet `stage.js` die Schatten ab und
   senkt die Auflösung.
 - `?debug` an der Adresse zeigt Bildrate, Zeichenaufrufe und Grafikchip.
+
+## Gut zu wissen übers Bauen
+
+- Die Vorschau ist ein Probelauf in der Engine (`engine.dryRun`): bauen, Preis und
+  Ergebnis ablesen, Karte und Kasse zurücksetzen. So stimmen Preis und Regeln immer.
+- Gebaut wird erst beim Loslassen. Ein zweiter Finger bricht ab.
+- Beim Bauen gehören linke Maustaste und einzelner Finger dem Werkzeug; Kamera über
+  rechte Taste (drehen), Leertaste oder mittlere Taste (verschieben), zwei Finger.
+- Die Engine reißt Gebäude nur an der Mitte ab, `buildingAt` findet sie von jedem
+  Feld aus. Beim Flughafen erkennt die Engine die Mitte nicht (Fehler im Original),
+  dort wird das Feld rechts daneben getroffen.
+- Gebiete wachsen nur mit Strom und einer Straße direkt daneben.
 
 ## Lizenz
 

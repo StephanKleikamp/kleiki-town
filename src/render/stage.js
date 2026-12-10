@@ -92,9 +92,59 @@ export function createStage(canvas, view) {
     }
   }
 
+  // Beim Bauen gehören linke Maustaste und einzelner Finger dem Werkzeug.
+  let building = false;
+  let panKey = false;
+  function assignButtons() {
+    controls.mouseButtons = {
+      LEFT: building && !panKey ? null : THREE.MOUSE.PAN,
+      MIDDLE: building ? THREE.MOUSE.PAN : THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE,
+    };
+    controls.touches = building
+      ? { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN }
+      : { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  }
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hit = new THREE.Vector3();
+
   return {
     camera,
     controls,
+
+    setBuilding(on) {
+      building = on;
+      assignButtons();
+    },
+
+    /** Leertaste: Linke Maustaste verschiebt wieder, auch beim Bauen. */
+    setPanKey(held) {
+      panKey = held;
+      assignButtons();
+    },
+
+    /** Bildschirmpunkt -> Position auf der Karte in Feldern, oder null daneben. */
+    pick(clientX, clientY) {
+      const box = canvas.getBoundingClientRect();
+      pointer.set(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2);
+      camera.updateMatrixWorld();
+      raycaster.setFromCamera(pointer, camera);
+      if (!raycaster.ray.intersectPlane(floor, hit)) return null;
+      const x = hit.x + WORLD_W / 2;
+      const y = hit.z + WORLD_H / 2;
+      return x >= 0 && y >= 0 && x < WORLD_W && y < WORLD_H ? [x, y] : null;
+    },
+
+    /** Gegenstück zu pick(): Wo auf dem Bildschirm liegt eine Stelle der Karte? */
+    screenOf(x, y) {
+      const box = canvas.getBoundingClientRect();
+      camera.updateMatrixWorld();
+      hit.set(x - WORLD_W / 2, 0, y - WORLD_H / 2).project(camera);
+      return [box.left + ((hit.x + 1) / 2) * box.width, box.top + ((1 - hit.y) / 2) * box.height];
+    },
 
     /** Kamera auf einen Punkt der Karte richten, Blick nach Norden. */
     focus(x, z) {

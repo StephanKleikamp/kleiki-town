@@ -6,6 +6,9 @@ import dataUrl from './engine/wasm/micropolisengine.data?url';
 import { createEngine } from './engine/engine.js';
 import { CityView } from './render/cityView.js';
 import { createStage } from './render/stage.js';
+import { createPreview } from './render/preview.js';
+import { createBuildInput } from './build/input.js';
+import { buildMessage, createToolbar } from './ui/toolbar.js';
 
 const CITIES = {
   haight: 'Haight',
@@ -30,6 +33,7 @@ const events = [];
 let engine = null;
 let view = null;
 let stage = null;
+let building = null; // Zeiger und Tasten beim Bauen
 let speed = 16; // Simulationsschritte pro Sekunde
 
 function onEvent(name, data) {
@@ -91,6 +95,42 @@ function showCity(name) {
   engine.loadCity(name);
   view.update(engine.map());
   stage.focus(...view.cityCenter(engine.map()));
+  building?.reset();
+}
+
+function setUpBuilding() {
+  const preview = createPreview();
+  view.group.add(preview.group);
+  let tool = null;
+  let markTool = () => {};
+
+  function showInfo(info) {
+    if (!tool) return;
+    const { text, bad } = buildMessage(tool, info);
+    setText('message', text);
+    $('message').classList.toggle('bad', bad);
+  }
+
+  building = createBuildInput({
+    canvas: $('map'),
+    stage,
+    preview,
+    engine,
+    onTool(selected) {
+      tool = selected;
+      markTool(tool?.id ?? null);
+      $('status').hidden = !tool;
+      if (tool) $('hint').hidden = true;
+      showInfo({});
+    },
+    onInfo: showInfo,
+  });
+  markTool = createToolbar($('tools'), (id, clicked) => {
+    building.select(id);
+    // Nach einem Klick gehören Leertaste und Pfeiltasten wieder der Karte.
+    if (clicked) $('map').focus({ preventScroll: true });
+  });
+  markTool(null);
 }
 
 function startGame() {
@@ -105,6 +145,7 @@ function startGame() {
     $('hint').textContent = 'Dein Browser kann die 3D-Karte nicht anzeigen (WebGL fehlt).';
     return;
   }
+  setUpBuilding();
   showCity($('city').value);
   $('debug').hidden = !DEBUG;
   if (DEBUG) window.kleiki = { engine, view, stage };

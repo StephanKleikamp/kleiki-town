@@ -7,6 +7,8 @@ export const WORLD_H = 100;
 /** Die unteren 10 Bit eines Feldes sind die Kachelnummer, der Rest sind Flags. */
 export const TILE_MASK = 0x03ff;
 
+const PLENTY = 1_000_000_000;
+
 /**
  * Alle Rückmeldungen der Engine mit den Namen ihrer Werte. Embind verlangt,
  * dass jede Methode existiert (Reihenfolge wie in js_callback.h).
@@ -63,11 +65,13 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
     printErr: (text) => console.warn(text),
   });
   const sim = new module.Micropolis();
+  let muted = false; // während eines Probelaufs
 
   const listener = {};
   for (const [name, keys] of Object.entries(CALLBACKS)) {
     // Die ersten beiden Argumente sind Zeiger und Zusatzwert, beide ungenutzt.
     listener[name] = (_pointer, _extra, ...values) => {
+      if (muted) return;
       try {
         onEvent(name, Object.fromEntries(keys.map((key, i) => [key, values[i]])));
       } catch (error) {
@@ -119,6 +123,26 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
         score: sim.cityScore,
         tax: sim.cityTax,
       };
+    },
+
+    /**
+     * Probelauf: `run` darf bauen, danach sind Karte und Kasse wieder wie vorher.
+     * Die Kasse ist dabei praktisch unbegrenzt, Rückmeldungen bleiben stumm.
+     * @param {(spent: () => number) => T} run  `spent()` liefert die bisherigen Kosten
+     * @template T
+     */
+    dryRun(run) {
+      const before = this.map().slice();
+      const funds = sim.totalFunds;
+      muted = true;
+      sim.totalFunds = PLENTY;
+      try {
+        return run(() => PLENTY - sim.totalFunds);
+      } finally {
+        this.map().set(before);
+        sim.totalFunds = funds;
+        muted = false;
+      }
     },
 
     /**

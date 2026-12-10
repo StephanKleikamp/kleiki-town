@@ -16,11 +16,11 @@ Jede Phase wird einzeln mit Stephan abgestimmt, vor dem Live-Schalten wird gefra
 ## Phasen
 
 0. **Grundgerüst** – fertig (2026-12-10).
-1. **3D-Karte** – gebaut (2026-12-10), Test auf Mac und iPad offen. 120 × 100 Felder mit Three.js (InstancedMesh je Feldtyp: Gelände, Wasser,
+1. **3D-Karte** – fertig (2026-12-10), von Stephan auf Mac und iPad abgenommen. 120 × 100 Felder mit Three.js (InstancedMesh je Feldtyp: Gelände, Wasser,
    Wald, Straße, Schiene, Strom, Zonen nach Dichte, Sonderbauten), nur geänderte Felder neu
    zeichnen, Orbit/Pan/Zoom mit Maus und Touch. Eigene Low-Poly-Optik.
    Fertig, wenn eine Beispielstadt flüssig auf Mac und iPad läuft (iPad früh testen).
-2. **Bauen:** Werkzeugleiste (Abriss, Straße, Schiene, Strom, W/G/I-Zonen, Polizei,
+2. **Bauen** – gebaut (2026-12-10). Werkzeugleiste (Abriss, Straße, Schiene, Strom, W/G/I-Zonen, Polizei,
    Feuerwehr, Park, Stadion, Hafen, Flughafen, Kraftwerke), Vorschau unter dem Zeiger,
    Kosten, Linien ziehen.
 3. **Spielsystem:** Budget/Steuern, Nachfrage, Bewertung, Grafiken, deutsche Meldungen,
