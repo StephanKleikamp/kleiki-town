@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Kleiki-Town: dünne Schicht um die WebAssembly-Engine. Läuft in Browser und Node.
+
+export const WORLD_W = 120;
+export const WORLD_H = 100;
+
+/** Die unteren 10 Bit eines Feldes sind die Kachelnummer, der Rest sind Flags. */
+export const TILE_MASK = 0x03ff;
+
+/**
+ * Alle Rückmeldungen der Engine mit den Namen ihrer Werte. Embind verlangt,
+ * dass jede Methode existiert (Reihenfolge wie in js_callback.h).
+ */
+export const CALLBACKS = {
+  autoGoto: ['x', 'y', 'message'],
+  didGenerateMap: ['seed'],
+  didLoadCity: ['filename'],
+  didLoadScenario: ['name', 'filename'],
+  didLoseGame: [],
+  didSaveCity: ['filename'],
+  didTool: ['tool', 'x', 'y'],
+  didWinGame: [],
+  didntLoadCity: ['filename'],
+  didntSaveCity: ['filename'],
+  makeSound: ['channel', 'sound', 'x', 'y'],
+  newGame: [],
+  saveCityAs: ['filename'],
+  sendMessage: ['messageIndex', 'x', 'y', 'picture', 'important'],
+  showBudgetAndWait: [],
+  showZoneStatus: ['category', 'density', 'landValue', 'crime', 'pollution', 'growth', 'x', 'y'],
+  simulateRobots: [],
+  simulateChurch: ['x', 'y', 'church'],
+  startEarthquake: ['strength'],
+  startGame: [],
+  startScenario: ['scenario'],
+  updateBudget: [],
+  updateCityName: ['cityName'],
+  updateDate: ['year', 'month'],
+  updateDemand: ['residential', 'commercial', 'industrial'],
+  updateEvaluation: [],
+  updateFunds: ['funds'],
+  updateGameLevel: ['level'],
+  updateHistory: [],
+  updateMap: [],
+  updateOptions: [],
+  updatePasses: ['passes'],
+  updatePaused: ['paused'],
+  updateSpeed: ['speed'],
+  updateTaxRate: ['tax'],
+};
+
+/**
+ * @param {object} options
+ * @param {Function} options.createModule  Factory aus micropolisengine.js
+ * @param {(file: string) => string} options.locateFile  Pfad/URL zu .wasm und .data
+ * @param {(name: string, data: object) => void} [options.onEvent]
+ */
+export async function createEngine({ createModule, locateFile, onEvent = () => {} }) {
+  const module = await createModule({
+    locateFile,
+    // Die Engine schreibt Debug-Zeilen auf stdout.
+    print: () => {},
+    printErr: (text) => console.warn(text),
+  });
+  const sim = new module.Micropolis();
+
+  const listener = {};
+  for (const [name, keys] of Object.entries(CALLBACKS)) {
+    // Die ersten beiden Argumente sind Zeiger und Zusatzwert, beide ungenutzt.
+    listener[name] = (_pointer, _extra, ...values) => {
+      try {
+        onEvent(name, Object.fromEntries(keys.map((key, i) => [key, values[i]])));
+      } catch (error) {
+        // Ein Fehler in der Oberfläche darf die Simulation nicht abbrechen.
+        console.error(`Fehler im Handler für ${name}:`, error);
+      }
+    };
+  }
+  // Muss vor init() passieren: Die Engine ruft den Callback ungeprüft auf.
+  sim.setCallback(new module.JSCallback(listener), null);
+  sim.init();
+
+  function prepare() {
+    sim.setAutoBudget(true);
+    sim.setPasses(1);
+    sim.setSpeed(3);
+  }
+
+  return {
+    module,
+    sim,
+
+    /** Mitgelieferte Stadt laden, z. B. "haight". */
+    loadCity(name) {
+      const ok = sim.loadCity(`/cities/${name}.cty`);
+      if (ok) prepare();
+      return ok;
+    },
+
+    /** Neue Karte aus einer Zahl erzeugen. */
+    generate(seed) {
+      sim.generateMap(seed);
+      prepare();
+    },
+
+    /** Simulation um `count` Schritte weiterdrehen. 768 Schritte sind ein Jahr. */
+    tick(count = 1) {
+      for (let i = 0; i < count; i++) sim.simTick();
+    },
+
+    state() {
+      return {
+        cityName: sim.cityName,
+        year: sim.cityYear,
+        month: sim.cityMonth,
+        time: sim.cityTime,
+        funds: sim.totalFunds,
+        population: sim.cityPop,
+        score: sim.cityScore,
+        tax: sim.cityTax,
+      };
+    },
+
+    /**
+     * Sicht auf die Karte im Speicher der Engine, spaltenweise: x * WORLD_H + y.
+     * Nicht aufheben: Wächst der Speicher, wird eine alte Sicht ungültig.
+     */
+    map() {
+      return new Uint16Array(module.HEAPU16.buffer, sim.getMapAddress(), sim.getMapSize() / 2);
+    },
+  };
+}

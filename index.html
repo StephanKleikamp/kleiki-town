@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kleiki-Town</title>
+  <meta name="description" content="Kleiki-Town: baue und verwalte deine eigene Stadt im Browser.">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main id="title" class="screen">
+    <h1>Kleiki-Town</h1>
+    <p class="claim">Baue und verwalte deine eigene Stadt.</p>
+    <button id="start" type="button" disabled>Engine lädt …</button>
+    <p class="note">Entwicklungsstand: Die Simulation läuft, die 3D-Karte folgt.</p>
+    <p class="legal">
+      Veränderte Fassung des freien Quellcodes von Micropolis (GPL-3.0).<br>
+      <a href="https://www.micropolis.com" target="_blank" rel="noopener">Micropolis is a registered trademark of Micropolis Corporation (Micropolis GmbH) and is licensed here as a courtesy of the owner under the Micropolis Public Name License.</a>
+    </p>
+  </main>
+
+  <main id="game" class="screen" hidden>
+    <header>
+      <h2>Kleiki-Town</h2>
+      <label>Stadt
+        <select id="city"></select>
+      </label>
+      <div class="speeds" role="group" aria-label="Tempo">
+        <button type="button" data-speed="0">Pause</button>
+        <button type="button" data-speed="16" class="on">Normal</button>
+        <button type="button" data-speed="64">Schnell</button>
+        <button type="button" data-speed="256">Sehr schnell</button>
+      </div>
+    </header>
+
+    <dl class="stats">
+      <div><dt>Datum</dt><dd id="date">–</dd></div>
+      <div><dt>Kasse</dt><dd id="funds">–</dd></div>
+      <div><dt>Einwohner</dt><dd id="population">–</dd></div>
+      <div><dt>Bewertung</dt><dd id="score">–</dd></div>
+      <div><dt>Nachfrage W / G / I</dt><dd id="demand">–</dd></div>
+    </dl>
+
+    <h3>Rückmeldungen der Engine</h3>
+    <ul id="events"></ul>
+  </main>
+
+  <footer>
+    <button id="about-open" type="button" class="linklike">Über</button>
+    <a href="https://github.com/StephanKleikamp/kleiki-town" target="_blank" rel="noopener">Quellcode</a>
+    <a href="https://stephan-kleikamp.de/#impressum">Impressum</a>
+    <a href="https://stephan-kleikamp.de/datenschutz.html">Datenschutz</a>
+  </footer>
+
+  <dialog id="about">
+    <h2>Über Kleiki-Town</h2>
+    <p>Kleiki-Town ist eine <strong>veränderte Fassung</strong> der freien Städtebau-Simulation aus dem Projekt
+      <a href="https://github.com/SimHacker/MicropolisCore" target="_blank" rel="noopener">MicropolisCore</a>,
+      mit eigener Oberfläche. Es ist nicht das Originalprogramm.</p>
+    <p>Copyright © 1989–2007 Electronic Arts Inc. (Simulation), Anpassungen © 2026 Stephan Kleikamp.
+      Freie Software unter der GNU General Public License, Version 3 oder neuer, mit Zusatzbedingungen. Ohne jede Gewährleistung.</p>
+    <ul>
+      <li><a href="/lizenzen/LICENSE.txt">GNU GPL 3.0</a></li>
+      <li><a href="/lizenzen/MicropolisGPLLicenseNotice.txt">Lizenzhinweis mit Zusatzbedingungen</a></li>
+      <li><a href="/lizenzen/MicropolisPublicNameLicense.txt">Micropolis Public Name License</a></li>
+      <li><a href="https://github.com/StephanKleikamp/kleiki-town" target="_blank" rel="noopener">Quellcode von Kleiki-Town</a></li>
+    </ul>
+    <p class="legal"><a href="https://www.micropolis.com" target="_blank" rel="noopener">Micropolis is a registered trademark of Micropolis Corporation (Micropolis GmbH) and is licensed here as a courtesy of the owner under the Micropolis Public Name License.</a></p>
+    <form method="dialog"><button>Schließen</button></form>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
