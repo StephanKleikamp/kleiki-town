@@ -2,6 +2,7 @@
 // Alle Modelle werden im Code gebaut. Der Schlüssel kommt aus map/tiles.js,
 // z. B. "road:10" oder "res:2:3" (Bodenwert 2, Dichte 3).
 import { E, N, S, W } from '../map/tiles.js';
+import { kitModel } from './kenney.js';
 import { Shapes } from './shapes.js';
 
 const C = {
@@ -452,10 +453,12 @@ const MODELS = {
 };
 
 export function buildModel(key) {
-  const [name, ...args] = key.split(':');
+  const [base, variant = 0] = key.split('~');
+  const [name, ...args] = base.split(':');
   const make = MODELS[name];
   if (!make) throw new Error(`Unbekanntes Modell: ${key}`);
   const shapes = new Shapes();
-  make(shapes, ...args);
+  const helpers = { tree: roundTree, cars: CAR_COLORS };
+  if (!kitModel(shapes, name, args.map(Number), Number(variant), helpers)) make(shapes, ...args);
   return shapes.build();
 }

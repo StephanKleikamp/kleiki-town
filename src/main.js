@@ -8,6 +8,7 @@ import { AUTO_SLOT, capture, createStore, fileName, restore, SLOTS } from './gam
 import { CITIES, message, MONTHS, SCENARIO_LOST, SCENARIO_WON, SCENARIOS } from './game/texts.js';
 import { CityView, tileCenter } from './render/cityView.js';
 import { createStage } from './render/stage.js';
+import { loadKit } from './render/kenney.js';
 import { createPreview } from './render/preview.js';
 import { createLife } from './render/life.js';
 import { createSounds } from './audio/sounds.js';
@@ -25,6 +26,8 @@ import { download } from './ui/download.js';
 const START_CITY = 'haight';
 const DEMAND_MAX = 1500; // So weit reicht die Nachfrage der Engine nach oben und unten.
 const DEBUG = new URLSearchParams(location.search).has('debug');
+// Probeweise andere Gebäude, siehe render/kenney.js
+const KENNEY = new URLSearchParams(location.search).get('haeuser') === 'kenney';
 const AUTOSAVE = 15; // Sekunden zwischen zwei automatischen Spielständen
 
 const $ = (id) => document.getElementById(id);
@@ -415,6 +418,8 @@ try {
     locateFile: (file) => (file.endsWith('.wasm') ? wasmUrl : dataUrl),
     onEvent,
   });
+  // Klappt das Laden nicht, bleiben die eigenen Gebäude.
+  if (KENNEY) await loadKit().catch((error) => console.warn(error));
   $('start').textContent = resumable ? 'Neu anfangen' : 'Stadt starten';
   $('start').disabled = false;
   $('watch').disabled = false;

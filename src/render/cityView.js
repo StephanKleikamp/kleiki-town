@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { WORLD_H, WORLD_W } from '../engine/engine.js';
 import { describeTile, hash, LOOK_MASK } from '../map/tiles.js';
+import { variantKey } from './kenney.js';
 import { createCityMaterial } from './material.js';
 import { buildModel } from './models.js';
 import { Pool } from './pool.js';
@@ -99,7 +100,7 @@ export class CityView {
     this.tiles[i] = parts.map((part) => {
       const offset = part.offset ?? 0;
       matrix.makeRotationY((part.turn * Math.PI) / 2).setPosition(cx + offset, 0, cz + offset);
-      return this.pool(part.model).add(matrix);
+      return this.pool(variantKey(part.model, x, y)).add(matrix);
     });
   }
 
