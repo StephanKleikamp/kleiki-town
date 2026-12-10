@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test test/engine.test.js test/map.test.js test/build.test.js",
+    "test": "node --test test/engine.test.js test/map.test.js test/build.test.js test/game.test.js",
     "engine": "tools/build-engine.sh"
   },
   "devDependencies": {

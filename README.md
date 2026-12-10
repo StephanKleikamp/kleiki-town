@@ -9,9 +9,10 @@ Originalprogramm.
 
 ## Stand
 
-Phasen 1 und 2: Die mitgelieferten Städte erscheinen als 3D-Karte, die Simulation
-läuft darin weiter, und man kann bauen und abreißen (Maus oder Finger). Stephan hat
-die 3D-Karte am 2026-12-10 auf Mac und iPad für gut befunden.
+Phasen 1 bis 3: Die Städte erscheinen als 3D-Karte, man kann bauen und abreißen
+(Maus oder Finger) und regiert die Stadt: Haushalt und Steuern, Meldungen auf
+Deutsch, Bericht mit Bewertung und Diagrammen, neue Karten, acht Szenarien und
+Katastrophen. Stephan hat die 3D-Karte am 2026-12-10 auf Mac und iPad für gut befunden.
 Noch nicht gespeichert wird (Phase 5). Noch nicht veröffentlicht.
 Weitere Phasen: [docs/plan.md](docs/plan.md).
 
@@ -20,9 +21,9 @@ Weitere Phasen: [docs/plan.md](docs/plan.md).
 ```bash
 npm install
 npm run dev                      # Entwicklungsserver
-npm test                         # Engine, Kacheln, 3D-Aufbau und Bauen ohne Browser (25 Tests)
+npm test                         # Engine, Kacheln, 3D, Bauen und Spielsystem ohne Browser (36 Tests)
 npm run build                    # nach dist/
-node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau (~4 min)
+node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau (einige Minuten)
 node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
 tools/build-engine.sh            # Engine neu bauen (braucht nur Docker, ~30 s)
 tools/build-engine.sh debug      # Engine mit AddressSanitizer
@@ -65,6 +66,9 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
 - `src/build/builder.js` – Vorschau und Bauen mit der Engine
 - `src/build/input.js` – Zeiger und Tasten beim Bauen
 - `src/render/preview.js`, `src/ui/toolbar.js` – Vorschau in 3D, Werkzeugleiste
+- `src/game/game.js` – Haushalt, Bericht, Verlauf, Szenarien, Katastrophen (ohne Grafik)
+- `src/game/texts.js` – alle deutschen Texte des Spielsystems
+- `src/ui/dialogs.js`, `src/ui/notices.js`, `src/ui/chart.js` – Fenster, Meldungen, Diagramme
 - `src/main.js` – Spieltakt und Oberfläche
 - `vendor/micropolis/` – C++-Quellcode und Städte, Änderungen in
   [AENDERUNGEN.md](vendor/micropolis/AENDERUNGEN.md)
@@ -106,6 +110,16 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
   Feld aus. Beim Flughafen erkennt die Engine die Mitte nicht (Fehler im Original),
   dort wird das Feld rechts daneben getroffen.
 - Gebiete wachsen nur mit Strom und einer Straße direkt daneben.
+
+## Gut zu wissen übers Spielsystem
+
+- Der Haushalt läuft ohne den Automatik-Modus der Engine (`setAutoBudget(false)`):
+  Mit Automatik rechnet sie gekürzte Beträge ab, tut aber so, als wäre voll bezahlt.
+- `showBudgetAndWait` kommt mitten in `simTick()`, vor der Abrechnung.
+- Solange ein Fenster offen ist, steht die Zeit.
+- Feuer und Überschwemmung können in der Engine ins Leere gehen (kein Ufer, nichts
+  Brennbares). `trigger()` versucht es mehrmals und meldet sonst, warum nichts passiert.
+- Tornado und Monster ziehen schon durch die Stadt, sichtbar werden sie erst in Phase 4.
 
 ## Lizenz
 

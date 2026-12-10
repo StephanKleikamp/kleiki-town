@@ -146,6 +146,14 @@ export function createStage(canvas, view) {
       return [box.left + ((hit.x + 1) / 2) * box.width, box.top + ((1 - hit.y) / 2) * box.height];
     },
 
+    /** Zu einem Punkt wandern, Blickwinkel und Abstand bleiben. */
+    goTo(x, z) {
+      camera.position.x += x - controls.target.x;
+      camera.position.z += z - controls.target.z;
+      controls.target.set(x, 0, z);
+      controls.update();
+    },
+
     /** Kamera auf einen Punkt der Karte richten, Blick nach Norden. */
     focus(x, z) {
       resize();

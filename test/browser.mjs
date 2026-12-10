@@ -78,6 +78,7 @@ const funds = (page) => page.evaluate(() => window.kleiki.engine.sim.totalFunds)
 const tileAt = (page, x, y) => page.evaluate(([x, y]) => window.kleiki.engine.map()[x * 100 + y] & 0x3ff, [x, y]);
 const isRoad = (tile) => tile >= 64 && tile < 208;
 const text = (page, id) => page.textContent(`#${id}`);
+let cutOff; // Beschriftungen, die aus ihrem Diagramm ragen
 
 try {
   const page = await open({ viewport: { width: 800, height: 500 } });
@@ -153,8 +154,10 @@ try {
   assert.ok(Math.abs(edge.x) <= 60.01 && Math.abs(edge.z) <= 50.01, JSON.stringify(edge));
   step('Der Blickpunkt bleibt auf der Karte');
 
-  await page.selectOption('#city', 'kyoto');
+  await page.click('#menu-city');
+  await page.click('[data-city="kyoto"]');
   await page.waitForFunction((d) => document.getElementById('date').textContent !== d, paused, WAIT);
+  assert.equal(await text(page, 'city-name'), 'Kyoto');
   step(`Stadtwechsel nach Kyoto, ${await text(page, 'date')}`);
 
   // Bauen mit der Maus
@@ -232,6 +235,93 @@ try {
   await page.click('#about button');
   await page.waitForFunction(() => !document.getElementById('about').open, null, WAIT);
   step('„Über“ mit Hinweis und Lizenztexten, lässt sich schließen');
+
+  // Haushalt: Regler wirken auf die Engine, und solange das Fenster offen ist, steht die Zeit.
+  const time = () => page.evaluate(() => window.kleiki.engine.state().time);
+  await page.click('#menu-city');
+  await page.click('[data-city="kyoto"]');
+  await page.click('[data-speed="256"]');
+  await page.click('#menu-budget');
+  await page.waitForTimeout(500);
+  const stopped = await time();
+  await page.waitForTimeout(2000);
+  assert.equal(await time(), stopped);
+  await page.fill('#tax', '9');
+  await page.fill('#fund-police', '40');
+  const set = await page.evaluate(() => ({ tax: window.kleiki.engine.sim.cityTax, police: window.kleiki.engine.sim.policePercent }));
+  assert.equal(set.tax, 9);
+  assert.ok(Math.abs(set.police - 0.4) < 0.001, `Polizei ${set.police}`);
+  assert.match(await page.textContent('#budget-sums'), /Steuern pro Jahr[1-9]/);
+  await page.click('#budget button.primary');
+  await page.waitForFunction((t) => window.kleiki.engine.state().time !== t, stopped, WAIT);
+  await page.click('[data-speed="0"]');
+  step('Haushalt: Steuer und Zuschüsse wirken, die Zeit steht solange');
+
+  const yearEnd = await page.evaluate(() => {
+    for (let i = 0; i < 100; i++) {
+      window.kleiki.engine.tick(16);
+      const found = [...document.querySelectorAll('#notices li')].find((li) => li.textContent.includes('Jahresabschluss'));
+      if (found) return found.textContent;
+    }
+    return '';
+  });
+  assert.match(yearEnd, /Jahresabschluss: [\d.]+ \$ Steuern, [\d.]+ \$ Unterhalt/);
+  step('Zum Jahreswechsel meldet sich der Haushalt');
+
+  await page.click('#menu-report');
+  assert.equal(await text(page, 'report-title'), 'Bericht: Kyoto');
+  assert.match(await text(page, 'fact-score'), /^\d+ von 1000/);
+  assert.equal(await page.locator('#report .chart polyline').count(), 5);
+  const chart = page.locator('#chart-zones svg');
+  await chart.scrollIntoViewIfNeeded();
+  const area = await chart.boundingBox();
+  await page.mouse.move(area.x + area.width * 0.3, area.y + area.height / 2);
+  assert.match(await page.textContent('#chart-zones .legend em'), /^vor \d+ Jahren?$/);
+  await page.click('[data-range="120"]');
+  assert.match(await page.getAttribute('#chart-zones svg', 'aria-label'), /120 Jahren/);
+  cutOff = (p) => p.evaluate(() => [...document.querySelectorAll('.chart svg')].flatMap((svg) => [...svg.querySelectorAll('text')]
+    .filter((t) => t.getBoundingClientRect().right > svg.getBoundingClientRect().right + 1).map((t) => t.textContent)));
+  assert.deepEqual(await cutOff(page), []);
+  await page.click('#report form button');
+  step('Bericht mit Bewertung und Diagrammen, Werte am Zeiger ablesbar');
+
+  await page.click('#menu-disasters');
+  await page.click('[data-disaster="quake"]');
+  const quake = page.locator('#notices li.alarm', { hasText: 'Erdbeben' });
+  await quake.waitFor();
+  await page.evaluate(() => window.kleiki.stage.goTo(-55, -45));
+  before = await camera(page);
+  await quake.locator('button.text').click();
+  await cameraUntil(page, (c) => moved(c, before) > 5, 'Hinsehen');
+  step('Erdbeben: Meldung auf Deutsch, ein Klick führt hin');
+
+  await page.click('#menu-city');
+  await page.fill('#new-name', 'Testhausen');
+  await page.check('input[value="LEVEL_MEDIUM"]');
+  await page.click('#new-map');
+  await page.waitForFunction(() => document.getElementById('funds').textContent === '10.000 $' && document.getElementById('population').textContent === '0', null, WAIT);
+  assert.equal(await text(page, 'city-name'), 'Testhausen');
+  assert.equal(await page.locator('#notices li').count(), 0);
+  await page.click('#menu-disasters');
+  assert.ok(await page.isDisabled('[data-disaster="meltdown"]'), 'Kernschmelze ohne Kraftwerk');
+  await page.uncheck('#random-disasters');
+  await page.click('#disasters form button');
+  step('Neue Karte: leer, mit Startgeld nach Schwierigkeit');
+
+  await page.click('#menu-city');
+  await page.click('[data-scenario="SC_SAN_FRANCISCO"]');
+  assert.match(await page.textContent('#story'), /San Francisco 1906[\s\S]*Du hast 5 Jahre Zeit/);
+  await page.click('#story-ok');
+  await page.click('#menu-report');
+  assert.match(await text(page, 'report-scenario'), /^Szenario San Francisco: .*Noch \d Jahre?\.$/);
+  await page.click('#report form button');
+  await page.evaluate(() => {
+    for (let i = 0; i < 500 && !document.querySelector('#story[open]'); i++) window.kleiki.engine.tick(16);
+  });
+  assert.match(await text(page, 'story-title'), /^(Geschafft!|Leider nicht geschafft)$/);
+  assert.match(await text(page, 'story-goal'), /^Das Ziel war: /);
+  await page.click('#story-ok');
+  step(`Szenario: Auftrag, Bericht und Ergebnis nach fünf Jahren („${await text(page, 'story-title')}“)`);
   await page.context().close();
 
   // Handy mit Fingern. Playwright kann nur tippen, Gesten gehen über das DevTools-Protokoll.
@@ -239,12 +329,14 @@ try {
   await start(phone);
   const boxes = await phone.evaluate(() => ({
     width: document.documentElement.scrollWidth,
-    hud: document.querySelector('.hud').getBoundingClientRect().bottom,
+    hud: document.querySelector('.hud .stats').getBoundingClientRect().bottom,
+    buttons: Math.max(...[...document.querySelectorAll('.hud .row button')].map((b) => b.getBoundingClientRect().right)),
     tools: document.querySelector('#tools').getBoundingClientRect(),
     footer: document.querySelector('footer').getBoundingClientRect().top,
   }));
   assert.ok(boxes.width <= 390, `Seite ist ${boxes.width} breit`);
   assert.ok(boxes.hud < 160, `Leiste reicht bis ${boxes.hud}`);
+  assert.ok(boxes.buttons <= 390, `Knöpfe reichen bis ${boxes.buttons}`);
   assert.ok(boxes.tools.left >= 0 && boxes.tools.right <= 390 && boxes.tools.bottom <= boxes.footer, JSON.stringify(boxes));
   step(`Handy: nichts ragt über den Rand, Leiste ${Math.round(boxes.hud)} px hoch`);
 
@@ -301,6 +393,13 @@ try {
   await cameraUntil(phone, (c) => moved(c, before) > 0.5, 'Ein Finger nach Ansicht');
   assert.equal(await funds(phone), 19_850);
   step('Handy: „Ansicht“ gibt den Finger der Kamera zurück');
+
+  await phone.tap('#menu-report');
+  const report = await phone.locator('#report').boundingBox();
+  assert.ok(report.x >= 0 && report.x + report.width <= 390, JSON.stringify(report));
+  assert.deepEqual(await cutOff(phone), []);
+  await phone.tap('#report form button');
+  step('Handy: Bericht passt auf den Bildschirm');
 
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');

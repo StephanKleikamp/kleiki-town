@@ -23,8 +23,8 @@ Jede Phase wird einzeln mit Stephan abgestimmt, vor dem Live-Schalten wird gefra
 2. **Bauen** – gebaut (2026-12-10). Werkzeugleiste (Abriss, Straße, Schiene, Strom, W/G/I-Zonen, Polizei,
    Feuerwehr, Park, Stadion, Hafen, Flughafen, Kraftwerke), Vorschau unter dem Zeiger,
    Kosten, Linien ziehen.
-3. **Spielsystem:** Budget/Steuern, Nachfrage, Bewertung, Grafiken, deutsche Meldungen,
-   Tempo/Pause, Katastrophen, Szenarien, Karte erzeugen.
+3. **Spielsystem** – gebaut (2026-12-10): Budget/Steuern, Nachfrage, Bewertung, Grafiken,
+   deutsche Meldungen, Tempo/Pause, Katastrophen, Szenarien, Karte erzeugen.
 4. **Leben:** Fahrzeuge, Schiffe, Flugzeug, Hubschrauber, Tornado, Monster in 3D; Rauch,
    Feuer, Tag/Nacht, Geräusche; Einblendungen für Verkehr, Kriminalität, Verschmutzung, Bodenwert.
 5. **Speichern & Extras:** Spielstände im Browser, `.cty`-Import/-Export, Screenshot, PWA;

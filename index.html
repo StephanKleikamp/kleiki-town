@@ -12,7 +12,7 @@
     <h1>Kleiki-Town</h1>
     <p class="claim">Baue und verwalte deine eigene Stadt.</p>
     <button id="start" type="button" disabled>Engine lädt …</button>
-    <p class="note">Entwicklungsstand: Du kannst Städte ansehen und darin bauen. Gespeichert wird noch nichts.</p>
+    <p class="note">Entwicklungsstand: Du kannst Städte gründen, bauen und regieren. Gespeichert wird noch nichts.</p>
     <p class="legal">
       Veränderte Fassung des freien Quellcodes von Micropolis (GPL-3.0).<br>
       <a href="https://www.micropolis.com" target="_blank" rel="noopener">Micropolis is a registered trademark of Micropolis Corporation (Micropolis GmbH) and is licensed here as a courtesy of the owner under the Micropolis Public Name License.</a>
@@ -24,7 +24,12 @@
     <header class="hud">
       <div class="row">
         <h2>Kleiki-Town</h2>
-        <select id="city" aria-label="Stadt"></select>
+        <nav class="menu" aria-label="Menü">
+          <button type="button" id="menu-city" aria-label="Neue Stadt" title="Neue Stadt">🗺️<span id="city-name"></span></button>
+          <button type="button" id="menu-budget" aria-label="Haushalt" title="Haushalt">💰<span>Haushalt</span></button>
+          <button type="button" id="menu-report" aria-label="Bericht" title="Bericht">📊<span>Bericht</span></button>
+          <button type="button" id="menu-disasters" aria-label="Katastrophen" title="Katastrophen">🌪️<span>Katastrophen</span></button>
+        </nav>
         <div class="speeds" role="group" aria-label="Tempo">
           <button type="button" data-speed="0" aria-label="Pause" title="Pause">❚❚</button>
           <button type="button" data-speed="16" class="on" aria-label="Normal" title="Normal">▶</button>
@@ -39,6 +44,7 @@
         <div><dt>Bewertung</dt><dd id="score">–</dd></div>
         <div><dt>Nachfrage</dt><dd id="demand" class="demand" role="img"><span data-zone="W"></span><span data-zone="G"></span><span data-zone="I"></span></dd></div>
       </dl>
+      <ul id="notices" aria-live="polite" aria-label="Meldungen"></ul>
     </header>
     <div class="dock">
       <p id="hint" class="pill">
@@ -61,6 +67,58 @@
     <a href="https://stephan-kleikamp.de/#impressum">Impressum</a>
     <a href="https://stephan-kleikamp.de/datenschutz.html">Datenschutz</a>
   </footer>
+
+  <dialog id="newgame" class="panel">
+    <h2 tabindex="-1" autofocus>Neue Stadt</h2>
+    <p class="note">Die jetzige Stadt geht dabei verloren, Speichern kommt später.</p>
+    <h3>Eigene Stadt gründen</h3>
+    <label class="field">Name <input id="new-name" type="text" maxlength="20" value="Neustadt" autocomplete="off"></label>
+    <fieldset id="new-level"><legend>Schwierigkeit und Startgeld</legend></fieldset>
+    <button id="new-map" type="button" class="primary">Neue Karte erzeugen</button>
+    <h3>Szenarien mit Aufgabe</h3>
+    <div id="scenario-list" class="choices"></div>
+    <h3>Fertige Städte weiterbauen</h3>
+    <div id="city-list" class="choices small"></div>
+    <form method="dialog"><button>Schließen</button></form>
+  </dialog>
+
+  <dialog id="budget" class="panel">
+    <h2 tabindex="-1" autofocus>Haushalt</h2>
+    <div id="budget-sliders"></div>
+    <dl id="budget-sums" class="facts"></dl>
+    <p class="note">Abgerechnet wird einmal im Jahr. Zu hohe Steuern vertreiben die Leute, zu wenig Unterhalt lässt Straßen verfallen.</p>
+    <form method="dialog"><button class="primary">Fertig</button></form>
+  </dialog>
+
+  <dialog id="report" class="panel">
+    <h2 id="report-title" tabindex="-1" autofocus>Bericht</h2>
+    <p id="report-scenario" class="goal"></p>
+    <dl id="facts" class="facts"></dl>
+    <h3>Das stört die Bürger am meisten</h3>
+    <ol id="problems"></ol>
+    <div class="ranges" role="group" aria-label="Zeitraum der Diagramme">
+      <button type="button" data-range="10">10 Jahre</button>
+      <button type="button" data-range="120">120 Jahre</button>
+    </div>
+    <div id="chart-zones" class="chart"></div>
+    <div id="chart-troubles" class="chart"></div>
+    <form method="dialog"><button>Schließen</button></form>
+  </dialog>
+
+  <dialog id="disasters" class="panel">
+    <h2 tabindex="-1" autofocus>Katastrophen</h2>
+    <div id="disaster-list" class="choices small"></div>
+    <label class="check"><input id="random-disasters" type="checkbox" checked> Katastrophen passieren auch von selbst</label>
+    <p class="note">Tornado und Monster siehst du noch nicht, nur ihre Spur. Ihre Figuren kommen in der nächsten Ausbaustufe.</p>
+    <form method="dialog"><button>Schließen</button></form>
+  </dialog>
+
+  <dialog id="story" class="panel">
+    <h2 id="story-title"></h2>
+    <p id="story-text"></p>
+    <p id="story-goal" class="goal"></p>
+    <form method="dialog"><button id="story-ok" class="primary">Weiter</button></form>
+  </dialog>
 
   <dialog id="about">
     <h2>Über Kleiki-Town</h2>

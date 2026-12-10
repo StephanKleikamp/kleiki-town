@@ -66,6 +66,7 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
   });
   const sim = new module.Micropolis();
   let muted = false; // während eines Probelaufs
+  let disasters = true; // zufällige Katastrophen
 
   const listener = {};
   for (const [name, keys] of Object.entries(CALLBACKS)) {
@@ -85,9 +86,19 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
   sim.init();
 
   function prepare() {
-    sim.setAutoBudget(true);
+    // Ohne "Auto-Budget" rechnet die Engine mit den eingestellten Prozentsätzen.
+    // Mit ihm zahlte sie weniger, wirkte aber wie voll bezahlt.
+    sim.setAutoBudget(false);
+    sim.setAutoBulldoze(true);
+    sim.setEnableDisasters(disasters);
     sim.setPasses(1);
     sim.setSpeed(3);
+  }
+
+  function fullFunding() {
+    sim.roadPercent = 1;
+    sim.policePercent = 1;
+    sim.firePercent = 1;
   }
 
   return {
@@ -101,10 +112,29 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
       return ok;
     },
 
-    /** Neue Karte aus einer Zahl erzeugen. */
-    generate(seed) {
-      sim.generateMap(seed);
+    /**
+     * Neue, leere Stadt auf einer Karte, die aus `seed` entsteht.
+     * @param {string} [level]  LEVEL_EASY, LEVEL_MEDIUM oder LEVEL_HARD (bestimmt das Startgeld)
+     */
+    generate(seed, level = 'LEVEL_EASY', name = 'Neustadt') {
+      sim.generateSomeCity(seed);
+      sim.setCityName(name);
+      sim.setGameLevelFunds(module.GameLevel[level]);
+      sim.setCityTax(7);
+      fullFunding();
       prepare();
+    },
+
+    /** Szenario starten, z. B. "SC_HAMBURG". */
+    loadScenario(id) {
+      sim.loadScenario(module.Scenario[id]);
+      prepare();
+    },
+
+    /** Zufällige Katastrophen an oder aus. Gilt auch für später geladene Städte. */
+    setDisasters(on) {
+      disasters = on;
+      sim.setEnableDisasters(on);
     },
 
     /** Simulation um `count` Schritte weiterdrehen. 768 Schritte sind ein Jahr. */

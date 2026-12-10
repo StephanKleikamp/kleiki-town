@@ -20,6 +20,11 @@ AddressSanitizer. Jede Stelle ist im Code mit `Kleiki-Town:` markiert.
 | `sprite.cpp` | Fahrzeuge per `malloc()` angelegt, `std::string name` nie konstruiert | `new SimSprite()` |
 | `evaluate.cpp` | Abstimmung griff auf `problemTable[10]` bei 10 Einträgen zu | `>=` statt `>` |
 | `fileio.cpp` | `loadScenario()` baute `std::string` aus `NULL` | leere Zeichenkette |
+| `budget.cpp` | `updateFundEffects()` wurde nie aufgerufen, Sparen bei Straßen, Polizei und Feuerwehr hatte keine Folgen | Aufruf nach der Abrechnung ergänzt |
+
+Außerdem macht `emscripten.cpp` für die Oberfläche weitere Funktionen und Werte
+sichtbar (Haushalt, neue Städte, Szenarien, Katastrophen, Verlauf, Probleme der
+Bürger). Das Verhalten der Simulation ändert sich dadurch nicht.
 
 ## Bau
 

@@ -1216,6 +1216,26 @@ function createTypedArrayFromMap(mapInstance) {
     // Gameplay Mechanics
     .property("cityFileName", &Micropolis::cityFileName)
     .property("cityName", &Micropolis::cityName)
+    // Kleiki-Town: Haushalt, neue Städte, Szenarien, Katastrophen, Diagramme
+    .function("generateSomeCity", &Micropolis::generateSomeCity)
+    .function("loadScenario", &Micropolis::loadScenario)
+    .function("setGameLevelFunds", &Micropolis::setGameLevelFunds)
+    .function("makeTornado", &Micropolis::makeTornado)
+    .function("makeMonster", &Micropolis::makeMonster)
+    .function("getHistory", &Micropolis::getHistory)
+    .function("countProblems", &Micropolis::countProblems)
+    .function("getProblemNumber", &Micropolis::getProblemNumber)
+    .function("getProblemVotes", &Micropolis::getProblemVotes)
+    .property("roadPercent", &Micropolis::roadPercent)
+    .property("policePercent", &Micropolis::policePercent)
+    .property("firePercent", &Micropolis::firePercent)
+    .property("roadFund", &Micropolis::roadFund)
+    .property("policeFund", &Micropolis::policeFund)
+    .property("fireFund", &Micropolis::fireFund)
+    .property("taxFund", &Micropolis::taxFund)
+    .property("roadSpend", &Micropolis::roadSpend)
+    .property("policeSpend", &Micropolis::policeSpend)
+    .property("fireSpend", &Micropolis::fireSpend)
     .function("doTool", &Micropolis::doTool)
     .function("getActiveSprites", +[](Micropolis &self) {
         emscripten::val arr = emscripten::val::array();

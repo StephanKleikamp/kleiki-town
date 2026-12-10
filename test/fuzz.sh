@@ -21,4 +21,7 @@ for seed in 1 2 3 4 5 6; do
   TOOLS=1 run "gen:$seed" "$years" 1 "$seed"
   TOOLS=1 run deadwood "$years" 1 "$seed"
 done
+for id in DULLSVILLE SAN_FRANCISCO HAMBURG BERN TOKYO DETROIT BOSTON RIO; do
+  TOOLS=1 run "SC_$id" "$years" 1 1
+done
 exit $fail

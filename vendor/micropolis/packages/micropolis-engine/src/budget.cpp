@@ -286,6 +286,9 @@ noMoney:
             Quad moreDough = (Quad)(taxFund - total);
             spend(-moreDough);
 
+            // Kleiki-Town: Ohne diesen Aufruf hatte Sparen keine Folgen.
+            updateFundEffects();
+
         }
 
         mustDrawBudget = 1;
@@ -306,6 +309,8 @@ noMoney:
             fireSpend = fireFund;
             policeSpend = policeFund;
             roadSpend = roadFund;
+
+            updateFundEffects(); // Kleiki-Town
 
             mustDrawBudget = 1;
             doUpdateHeads();

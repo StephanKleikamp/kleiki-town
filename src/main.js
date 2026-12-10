@@ -4,25 +4,16 @@ import createModule from './engine/wasm/micropolisengine.js';
 import wasmUrl from './engine/wasm/micropolisengine.wasm?url';
 import dataUrl from './engine/wasm/micropolisengine.data?url';
 import { createEngine } from './engine/engine.js';
-import { CityView } from './render/cityView.js';
+import { CITIES, message, MONTHS, SCENARIO_LOST, SCENARIO_WON, SCENARIOS } from './game/texts.js';
+import { CityView, tileCenter } from './render/cityView.js';
 import { createStage } from './render/stage.js';
 import { createPreview } from './render/preview.js';
 import { createBuildInput } from './build/input.js';
 import { buildMessage, createToolbar } from './ui/toolbar.js';
+import { createNotices } from './ui/notices.js';
+import { createDialogs } from './ui/dialogs.js';
 
-const CITIES = {
-  haight: 'Haight',
-  kyoto: 'Kyoto',
-  yokohama: 'Yokohama',
-  kobe: 'Kobe',
-  happisle: 'Happy Isle',
-  radial: 'Radial',
-  scenario_hamburg: 'Hamburg',
-  scenario_san_francisco: 'San Francisco',
-  deadwood: 'Deadwood',
-  badnews: 'Bad News',
-};
-const MONTHS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+const START_CITY = 'haight';
 const DEMAND_MAX = 1500; // So weit reicht die Nachfrage der Engine nach oben und unten.
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
@@ -34,14 +25,54 @@ let engine = null;
 let view = null;
 let stage = null;
 let building = null; // Zeiger und Tasten beim Bauen
+let notices = null;
+let dialogs = null;
+let cityName = '';
+let funding = []; // Prozentsätze vor dem Jahreswechsel
 let speed = 16; // Simulationsschritte pro Sekunde
 
 function onEvent(name, data) {
   if (name === 'updateDemand') Object.assign(demand, data);
+  if (name === 'sendMessage') showMessage(data);
+  if (name === 'showBudgetAndWait') showYearEnd();
+  if (name === 'startEarthquake') shake();
   if (DEBUG && !['simulateRobots', 'simulateChurch', 'updateMap', 'makeSound'].includes(name)) {
     events.unshift(`${name} ${JSON.stringify(data)}`);
     events.length = Math.min(events.length, 6);
   }
+}
+
+function showMessage({ messageIndex, x, y }) {
+  if (messageIndex === SCENARIO_WON || messageIndex === SCENARIO_LOST) {
+    dialogs?.scenarioEnd(messageIndex === SCENARIO_WON);
+    return;
+  }
+  const text = message(messageIndex);
+  if (text) notices?.show(text, x, y);
+}
+
+const percentages = () => [engine.sim.roadPercent, engine.sim.policePercent, engine.sim.firePercent];
+
+/** Die Engine rechnet gerade das Jahr ab. */
+function showYearEnd() {
+  if (!notices) return;
+  const s = engine.sim;
+  const now = percentages();
+  const costs = Math.trunc(s.roadFund * now[0]) + Math.trunc(s.policeFund * now[1]) + Math.trunc(s.fireFund * now[2]);
+  // Reicht das Geld nicht, kürzt die Engine die Prozentsätze selbst.
+  if (now.some((value, i) => value < funding[i] - 0.001)) {
+    notices.show({ text: 'Die Kasse ist leer: Der Unterhalt wurde gekürzt. Sieh in den Haushalt.', tone: 'alarm' });
+  } else if (s.taxFund || costs) {
+    const text = `Jahresabschluss: ${numbers.format(s.taxFund)} $ Steuern, ${numbers.format(costs)} $ Unterhalt.`;
+    notices.show({ text, tone: 'info' }, -1, -1, 'year');
+  }
+}
+
+function shake() {
+  const canvas = $('map');
+  canvas.classList.remove('shake');
+  void canvas.offsetWidth; // Animation neu beginnen
+  canvas.classList.add('shake');
 }
 
 // Nur schreiben, was sich geändert hat: Das läuft in jedem Bild.
@@ -74,10 +105,13 @@ let last = 0;
 let budget = 0;
 let debugTime = 0;
 function frame(now) {
-  budget += Math.min(now - last, 100) * speed / 1000;
+  // Solange ein Fenster offen ist, steht die Zeit.
+  const running = !document.querySelector('dialog[open]');
+  budget += running ? Math.min(now - last, 100) * speed / 1000 : 0;
   last = now;
   const steps = Math.floor(budget);
   budget -= steps;
+  funding = percentages();
   engine.tick(steps);
 
   const changed = view.update(engine.map());
@@ -91,11 +125,33 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-function showCity(name) {
-  engine.loadCity(name);
+/** Andere Stadt zeigen. `load` lädt oder erzeugt sie in der Engine. */
+function openCity(name, load) {
+  notices.clear();
+  cityName = name;
+  setText('city-name', name);
+  Object.assign(demand, { residential: 0, commercial: 0, industrial: 0 });
+  load();
   view.update(engine.map());
   stage.focus(...view.cityCenter(engine.map()));
   building?.reset();
+}
+
+const openExample = (id) => openCity(CITIES[id], () => engine.loadCity(id));
+
+function setUpGame() {
+  notices = createNotices($('notices'), (x, y) => stage.goTo(...tileCenter(x, y)));
+  dialogs = createDialogs({
+    engine,
+    cityName: () => cityName,
+    onNewMap: (seed, level, name) => openCity(name, () => engine.generate(seed, level, name)),
+    onScenario(id) {
+      openCity(SCENARIOS.find((s) => s.engine === id).name, () => engine.loadScenario(id));
+      dialogs.scenarioStart(id);
+    },
+    onExample: openExample,
+    onImpossible: (text) => notices.show({ text, tone: 'info' }),
+  });
 }
 
 function setUpBuilding() {
@@ -146,7 +202,8 @@ function startGame() {
     return;
   }
   setUpBuilding();
-  showCity($('city').value);
+  setUpGame();
+  openExample(START_CITY);
   $('debug').hidden = !DEBUG;
   if (DEBUG) window.kleiki = { engine, view, stage };
   // Den Bedienhinweis nach der ersten Berührung der Karte ausblenden.
@@ -156,9 +213,6 @@ function startGame() {
     requestAnimationFrame(frame);
   });
 }
-
-for (const [id, label] of Object.entries(CITIES)) $('city').add(new Option(label, id));
-$('city').addEventListener('change', () => showCity($('city').value));
 
 for (const button of document.querySelectorAll('[data-speed]')) {
   button.addEventListener('click', () => {
