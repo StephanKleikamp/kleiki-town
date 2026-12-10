@@ -30,7 +30,7 @@ Entstehungsgeschichte: [docs/plan.md](docs/plan.md).
 ```bash
 npm install
 npm run dev                      # Entwicklungsserver
-npm test                         # alles, was ohne Browser geht (68 Tests)
+npm test                         # alles, was ohne Browser geht (70 Tests)
 npm run build                    # nach dist/
 node test/browser.mjs <url>      # Browser-Test gegen eine laufende Instanz (einige Minuten)
 node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
@@ -194,6 +194,20 @@ werden.
   gelangt in den Prompt.
 - Bremse: 5 Fragen je Anschluss in 10 Minuten, 4 je Minute und 300 je Tag insgesamt,
   weil sich mehrere Apps das Groq-Kontingent teilen.
+
+## Gut zu wissen über Gebäude, Effekte und Musik
+
+- Die Gebäude stammen aus Kenneys City Kits (CC0). `node tools/kenney.mjs <suburban>
+  <commercial> <industrial>` packt eine Auswahl in `public/models/kenney.bin`; die
+  Farben setzt `src/render/kenney.js`. Die selbst gebauten Gebäude in `models.js`
+  sind in den Einstellungen als „Klassisch“ wählbar.
+- Grafik-Effekte (`src/render/postfx.js`: N8AO, postprocessing) und Musik
+  (`src/audio/music.js`) sind aus, bis man sie einschaltet. Die Musik liegt nicht
+  im Offline-Speicher.
+- Gespeichert wird nur, was vom Standard abweicht: `kleiki-town.houses`,
+  `kleiki-town.options` (steht in der Datenschutzerklärung, Abschnitt 39).
+- Ohne Grafikkarte ist der Browser-Test mit den neuen Gebäuden oder Effekten sehr
+  langsam. Er läuft deshalb meist klassisch und braucht trotzdem gut 25 Minuten.
 
 ## Lizenz
 

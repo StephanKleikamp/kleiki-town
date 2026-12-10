@@ -60,6 +60,17 @@ export function createStage(canvas, view) {
     camera.position.add(shift.subVectors(target, shift));
   });
 
+  // Grafik-Effekte nach Wunsch; ohne sie wird direkt gezeichnet.
+  let postfx = null;
+  let effectsAsked = 0;
+  // Sonst zählt info() mit Effekten nur den letzten Durchgang.
+  renderer.info.autoReset = false;
+  function draw() {
+    renderer.info.reset();
+    if (postfx) postfx.render(night);
+    else renderer.render(scene, camera);
+  }
+
   let width = 0;
   let height = 0;
   function resize() {
@@ -68,6 +79,7 @@ export function createStage(canvas, view) {
     height = canvas.clientHeight;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
+    postfx?.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
@@ -139,9 +151,31 @@ export function createStage(canvas, view) {
     camera,
     controls,
     setNight,
+    /**
+     * @param {{shadows: boolean, miniature: boolean, glow: boolean}} wanted
+     * @returns {Promise<boolean>} false, wenn die Effekte nicht geladen werden konnten
+     */
+    async setEffects(wanted) {
+      const asked = ++effectsAsked;
+      let next = null;
+      if (wanted.shadows || wanted.miniature || wanted.glow) {
+        try {
+          const { createPostFx } = await import('./postfx.js');
+          if (asked !== effectsAsked) return true; // inzwischen anders entschieden
+          next = createPostFx(renderer, scene, camera, wanted);
+        } catch (error) {
+          console.warn(error);
+          return false;
+        }
+      }
+      postfx?.dispose();
+      postfx = next;
+      width = 0; // Größen neu setzen
+      return true;
+    },
     /** Das aktuelle Bild als PNG. Neu zeichnen, sonst ist der Puffer schon leer. */
     photo() {
-      renderer.render(scene, camera);
+      draw();
       return new Promise((resolve) => renderer.domElement.toBlob(resolve, 'image/png'));
     },
 
@@ -218,7 +252,7 @@ export function createStage(canvas, view) {
       }
       view.animate(seconds);
       controls.update();
-      renderer.render(scene, camera);
+      draw();
     },
 
     info() {
@@ -230,6 +264,7 @@ export function createStage(canvas, view) {
         triangles: renderer.info.render.triangles,
         pixels: `${canvas.width}×${canvas.height}`,
         reduced,
+        effects: postfx !== null,
         night,
         gpu: gpu ? gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
       };

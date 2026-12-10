@@ -12,6 +12,7 @@ import { loadKit, useKit } from './render/kenney.js';
 import { createPreview } from './render/preview.js';
 import { createLife } from './render/life.js';
 import { createSounds } from './audio/sounds.js';
+import { createMusic } from './audio/music.js';
 import { nightness } from './life/daylight.js';
 import { createBuildInput } from './build/input.js';
 import { buildMessage, createToolbar } from './ui/toolbar.js';
@@ -21,7 +22,7 @@ import { createViewTools } from './ui/viewtools.js';
 import { createAquarium, WATCH_SPEED } from './ui/aquarium.js';
 import { createAdvisor } from './ui/advisor.js';
 import { createSavesDialog, describe } from './ui/savesDialog.js';
-import { createSettings, readHouses } from './ui/settings.js';
+import { createSettings, readHouses, readOptions } from './ui/settings.js';
 import { download } from './ui/download.js';
 
 const START_CITY = 'haight';
@@ -34,6 +35,7 @@ const numbers = new Intl.NumberFormat('de-DE');
 const demand = { residential: 0, commercial: 0, industrial: 0 };
 const events = [];
 const sounds = createSounds();
+const music = createMusic();
 let engine = null;
 let view = null;
 let stage = null;
@@ -63,6 +65,12 @@ try {
   // Der Browser verbietet es; dann gibt es nur Dateien.
 }
 const store = createStore(storage);
+
+/** Grafik-Effekte und Musik an oder aus. @returns {Promise<boolean>} false, wenn etwas fehlt */
+function applyOptions(options) {
+  music.setWanted(options.music);
+  return stage.setEffects(options);
+}
 
 /** Neue oder klassische Gebäude. @returns {Promise<boolean>} false, wenn die neuen fehlen */
 async function chooseHouses(houses) {
@@ -291,7 +299,7 @@ function setUpGame() {
     onImpossible: (text) => notices.show({ text, tone: 'info' }),
     onChange: changed,
   });
-  createSettings({ storage, onHouses: chooseHouses });
+  createSettings({ storage, onHouses: chooseHouses, onOptions: applyOptions });
   createViewTools({
     onLayer: (id) => life.setLayer(id),
     onDaylight(mode) {
@@ -299,6 +307,7 @@ function setUpGame() {
       notices.show({ text: mode.label, tone: 'info' }, -1, -1, 'daylight');
     },
     onSound(on) {
+      music.setMuted(!on);
       sounds.setEnabled(on);
       if (on) sounds.unlock();
     },
@@ -391,13 +400,17 @@ function startGame(save, watch = false) {
   setUpSaving();
   setUpAquarium();
   advisor = createAdvisor({ engine });
+  applyOptions(readOptions(storage)); // noch im Klick, damit die Musik starten darf
   if (save) loadSave(save);
   else if (watch) aquarium.enter();
   else openExample(START_CITY);
   $('debug').hidden = !DEBUG;
-  if (DEBUG) window.kleiki = { engine, view, stage, life, sounds, aquarium };
+  if (DEBUG) window.kleiki = { engine, view, stage, life, sounds, music, aquarium };
   // Handys stellen den Ton manchmal wieder ab, die nächste Berührung weckt ihn.
-  addEventListener('pointerdown', () => sounds.enabled && sounds.unlock());
+  addEventListener('pointerdown', () => {
+    if (sounds.enabled) sounds.unlock();
+    music.unlock();
+  });
   // Den Bedienhinweis nach der ersten Berührung der Karte ausblenden.
   $('map').addEventListener('pointerdown', () => setTimeout(() => ($('hint').hidden = true), 4000), { once: true });
   requestAnimationFrame((now) => {

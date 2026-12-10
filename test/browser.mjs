@@ -18,8 +18,11 @@ const step = (name) => console.log(`✔ ${name}`);
 const [username, ...rest] = (process.env.E2E_AUTH ?? '').split(':');
 const httpCredentials = username ? { username, password: rest.join(':') } : undefined;
 
-async function open(options) {
+// Ohne Grafikkarte dauert mit den neuen Gebäuden alles ein Vielfaches. Die meisten
+// Prüfungen laufen deshalb klassisch, nur `newHouses` lässt den Standard stehen.
+async function open({ newHouses, ...options }) {
   const context = await browser.newContext({ ...options, httpCredentials });
+  if (!newHouses) await context.addInitScript(() => localStorage.setItem('kleiki-town.houses', 'classic'));
   // Testläufe sollen nicht in der Statistik landen: Das Zählskript wird durch ein leeres ersetzt.
   await context.route('https://stats.stephan-kleikamp.de/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
   const page = await context.newPage();
@@ -639,7 +642,7 @@ try {
 
   // --- Einstellungen: neue und klassische Gebäude ---
   // Mit Schatten zählt ein Bild doppelt: neu etwa 3 bis 6 Millionen Dreiecke, klassisch 0,6 bis 1,2.
-  const houses = await open({ viewport: { width: 800, height: 500 } });
+  const houses = await open({ viewport: { width: 640, height: 400 }, newHouses: true });
   await start(houses);
   const manyTriangles = () => houses.waitForFunction(() => window.kleiki.stage.info().triangles > 2_500_000, null, WAIT);
   const fewTriangles = () => houses.waitForFunction(() => window.kleiki.stage.info().triangles < 1_500_000, null, WAIT);
@@ -665,6 +668,47 @@ try {
   assert.equal(await stored(), null);
   step('Einstellungen: Die Wahl bleibt nach dem Neuladen, zurück auf „Neu“ wird nichts mehr gespeichert');
   await houses.context().close();
+
+  // --- Einstellungen: Grafik-Effekte und Musik ---
+  // Kleines Bild: Mit Effekten braucht der Browser ohne Grafikkarte sehr lange.
+  const extras = await open({ viewport: { width: 420, height: 320 } });
+  let tracks = 0;
+  extras.on('request', (request) => request.url().includes('/music/') && tracks++);
+  await start(extras);
+  const options = ['shadows', 'miniature', 'glow', 'music'];
+  const effects = (on) => extras.waitForFunction((want) => window.kleiki.stage.info().effects === want, on, WAIT);
+  const playing = (on) => extras.waitForFunction((want) => window.kleiki.music.playing === want, on, WAIT);
+  const chosen = () => extras.evaluate(() => JSON.parse(localStorage.getItem('kleiki-town.options')));
+  await effects(false);
+  await extras.click('#menu-settings');
+  for (const id of options) assert.equal(await extras.isChecked(`[data-option="${id}"]`), false, `${id} ist von selbst an`);
+  assert.equal(tracks, 0, 'Musik wird erst auf Wunsch geladen');
+  for (const id of options) await extras.check(`[data-option="${id}"]`);
+  await effects(true);
+  await playing(true);
+  assert.deepEqual(await chosen(), options);
+  // Mit Effekten wird wirklich noch die Stadt gezeichnet.
+  await extras.waitForFunction(() => window.kleiki.stage.info().triangles > 500_000, null, WAIT);
+  await extras.click('#settings form button');
+  await extras.click('#sound');
+  await playing(false);
+  await extras.click('#sound');
+  await playing(true);
+  step('Effekte und Musik: von Haus aus aus, per Schalter an, Lautsprecher schaltet die Musik stumm');
+
+  await extras.reload();
+  await extras.waitForSelector('#start:not([disabled])');
+  await start(extras);
+  await effects(true);
+  await playing(true);
+  await extras.click('#menu-settings');
+  // Alle auf einmal ausschalten, sonst wartet jeder Klick auf ein Bild mit Effekten.
+  await extras.evaluate(() => document.querySelectorAll('[data-option]:checked').forEach((box) => box.click()));
+  await effects(false);
+  await playing(false);
+  assert.equal(await chosen(), null);
+  step('Effekte und Musik: bleiben nach dem Neuladen an, ausgeschaltet wird nichts mehr gespeichert');
+  await extras.context().close();
 
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
