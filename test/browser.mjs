@@ -13,8 +13,12 @@ const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle
 const problems = [];
 const step = (name) => console.log(`✔ ${name}`);
 
+// Für die passwortgeschützte Vorschau: E2E_AUTH=benutzer:passwort
+const [username, ...rest] = (process.env.E2E_AUTH ?? '').split(':');
+const httpCredentials = username ? { username, password: rest.join(':') } : undefined;
+
 async function open(options) {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ ...options, httpCredentials });
   const page = await context.newPage();
   page.setDefaultTimeout(90_000);
   // Treiber-Hinweise von SwiftShader sind keine Fehler der Seite.
@@ -135,7 +139,9 @@ try {
     const response = await page.request.get(href);
     assert.equal(response.status(), 200, href);
   }
-  step('„Über“ mit Hinweis und Lizenztexten');
+  await page.click('#about button');
+  await page.waitForFunction(() => !document.getElementById('about').open, null, WAIT);
+  step('„Über“ mit Hinweis und Lizenztexten, lässt sich schließen');
   await page.context().close();
 
   // Handy mit Fingern. Playwright kann nur tippen, Gesten gehen über das DevTools-Protokoll.
