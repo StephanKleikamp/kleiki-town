@@ -77,6 +77,18 @@ export class CityView {
     return changed;
   }
 
+  /** Alle Aufbauten wegräumen, der nächste update() baut sie neu (anderes Aussehen). */
+  reset() {
+    for (const pool of this.pools.values()) {
+      this.group.remove(pool.mesh);
+      pool.mesh.dispose();
+      pool.geometry.dispose();
+    }
+    this.pools.clear();
+    this.tiles.fill(undefined);
+    this.looks.fill(-1);
+  }
+
   rebuild(i, look) {
     const x = Math.floor(i / WORLD_H);
     const y = i % WORLD_H;

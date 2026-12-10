@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Probeweise: Gebäude aus den Paketen von Kenney (CC0) statt der eigenen.
-// Nur aktiv, wenn die Datei geladen wurde (Adresse mit ?haeuser=kenney).
+// Die Gebäude aus den Paketen von Kenney (CC0). Sie sind der Standard; in den
+// Einstellungen lässt sich auf die selbst gebauten aus models.js ("klassisch")
+// zurückschalten. Die bleiben auch, wenn die Datei nicht geladen werden kann.
 // public/models/kenney.bin entsteht mit tools/kenney.mjs.
 import * as THREE from 'three';
 import { hash } from '../map/tiles.js';
 
 let kit = null;
+let wanted = true;
+
+/** Neue (true) oder klassische Gebäude. Danach muss CityView.reset() laufen. */
+export function useKit(on) {
+  wanted = on;
+}
+
+const active = () => wanted && kit !== null;
 
 export function readKit(buffer) {
   const length = new DataView(buffer).getUint32(0, true);
@@ -14,6 +23,7 @@ export function readKit(buffer) {
 }
 
 export async function loadKit(url = '/models/kenney.bin') {
+  if (kit) return;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Häuser nicht geladen (${response.status})`);
   readKit(await response.arrayBuffer());
@@ -21,7 +31,7 @@ export async function loadKit(url = '/models/kenney.bin') {
 
 /** Drei Spielarten je Gebäudeart, damit Nachbarn nicht gleich aussehen. */
 export function variantKey(model, x, y) {
-  return kit && /^(house|res|com|ind):/.test(model) ? `${model}~${hash(x, y) % 3}` : model;
+  return active() && /^(house|res|com|ind):/.test(model) ? `${model}~${hash(x, y) % 3}` : model;
 }
 
 // So sehen Dach, Wand und dunkle Teile in der Farbtafel aus (Kennzeichen aus
@@ -210,7 +220,7 @@ function ind(s, value, density, v) {
 
 /** @returns {boolean} false, wenn das eigene Modell gebaut werden soll */
 export function kitModel(s, name, args, variant, helpers) {
-  if (!kit) return false;
+  if (!active()) return false;
   if (name === 'house') {
     home(s, args[0] * 3 + variant, args[0], { fit: [0.82, 0.82] });
   } else if (name === 'res') res(s, args[0], args[1], variant, helpers);

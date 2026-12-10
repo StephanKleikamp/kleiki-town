@@ -64,6 +64,7 @@
           <button type="button" id="layers-button" aria-label="Einblendungen" title="Einblendungen" aria-expanded="false" aria-controls="layers">🔍</button>
           <button type="button" id="daylight"></button>
           <button type="button" id="sound" aria-label="Geräusche" aria-pressed="true" title="Geräusche ausschalten">🔊</button>
+          <button type="button" id="menu-settings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
           <div id="layers" role="group" aria-label="Einblendung wählen" hidden></div>
         </div>
       </div>
@@ -171,6 +172,18 @@
     <form method="dialog"><button>Schließen</button></form>
   </dialog>
 
+  <dialog id="settings" class="panel">
+    <h2 tabindex="-1" autofocus>Einstellungen</h2>
+    <h3>Gebäude</h3>
+    <div class="ranges" role="group" aria-label="Aussehen der Gebäude">
+      <button type="button" data-houses="new">Neu</button>
+      <button type="button" data-houses="classic">Klassisch</button>
+    </div>
+    <p class="note">„Neu“ zeigt mehr Einzelheiten. „Klassisch“ ist schlichter und läuft auf älteren Geräten flüssiger. An deiner Stadt ändert sich dadurch nichts.</p>
+    <p id="houses-problem" class="problem" role="alert" hidden>Die neuen Gebäude ließen sich nicht laden. Versuch es noch einmal, wenn du wieder Netz hast.</p>
+    <form method="dialog"><button>Schließen</button></form>
+  </dialog>
+
   <dialog id="about">
     <h2>Über Kleiki-Town</h2>
     <p>Kleiki-Town ist eine <strong>veränderte Fassung</strong> der freien Städtebau-Simulation aus dem Projekt
@@ -182,6 +195,7 @@
       <li><a href="/lizenzen/LICENSE.txt">GNU GPL 3.0</a></li>
       <li><a href="/lizenzen/MicropolisGPLLicenseNotice.txt">Lizenzhinweis mit Zusatzbedingungen</a></li>
       <li><a href="/lizenzen/MicropolisPublicNameLicense.txt">Micropolis Public Name License</a></li>
+      <li><a href="/lizenzen/Kenney-CC0.txt">Gebäude: City Kits von Kenney (CC0)</a></li>
       <li><a href="https://github.com/StephanKleikamp/kleiki-town" target="_blank" rel="noopener">Quellcode von Kleiki-Town</a></li>
     </ul>
     <p class="legal"><a href="https://www.micropolis.com" target="_blank" rel="noopener">Micropolis is a registered trademark of Micropolis Corporation (Micropolis GmbH) and is licensed here as a courtesy of the owner under the Micropolis Public Name License.</a></p>

@@ -622,6 +622,11 @@ try {
   // Die absichtlich abgewiesene Anfrage meldet der Browser selbst.
   problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('429')));
 
+  await phone.tap('#menu-settings');
+  const settings = await phone.locator('#settings').boundingBox();
+  assert.ok(settings.x >= 0 && settings.x + settings.width <= 390, JSON.stringify(settings));
+  await phone.tap('#settings form button');
+
   await phone.tap('#menu-advisor');
   const dialog = await phone.locator('#advisor').boundingBox();
   assert.ok(dialog.x >= 0 && dialog.x + dialog.width <= 390, JSON.stringify(dialog));
@@ -631,6 +636,35 @@ try {
   await phone.tap('#aquarium');
   await phone.waitForSelector('#aquarium', { state: 'hidden' });
   step('Handy: Berater passt auf den Bildschirm, Aquarium startet und endet mit Tippen');
+
+  // --- Einstellungen: neue und klassische Gebäude ---
+  // Mit Schatten zählt ein Bild doppelt: neu etwa 3 bis 6 Millionen Dreiecke, klassisch 0,6 bis 1,2.
+  const houses = await open({ viewport: { width: 800, height: 500 } });
+  await start(houses);
+  const manyTriangles = () => houses.waitForFunction(() => window.kleiki.stage.info().triangles > 2_500_000, null, WAIT);
+  const fewTriangles = () => houses.waitForFunction(() => window.kleiki.stage.info().triangles < 1_500_000, null, WAIT);
+  const stored = () => houses.evaluate(() => localStorage.getItem('kleiki-town.houses'));
+  await manyTriangles();
+  assert.equal(await stored(), null, 'ohne eigene Wahl wird nichts gespeichert');
+  await houses.click('#menu-settings');
+  assert.equal(await houses.getAttribute('[data-houses="new"]', 'aria-pressed'), 'true');
+  await houses.click('[data-houses="classic"]');
+  await fewTriangles();
+  assert.equal(await stored(), 'classic');
+  await houses.click('#settings form button');
+  step('Einstellungen: neue Gebäude sind Standard, „Klassisch“ baut die Stadt sofort um');
+
+  await houses.reload();
+  await houses.waitForSelector('#start:not([disabled])');
+  await start(houses);
+  await fewTriangles();
+  await houses.click('#menu-settings');
+  assert.equal(await houses.getAttribute('[data-houses="classic"]', 'aria-pressed'), 'true');
+  await houses.click('[data-houses="new"]');
+  await manyTriangles();
+  assert.equal(await stored(), null);
+  step('Einstellungen: Die Wahl bleibt nach dem Neuladen, zurück auf „Neu“ wird nichts mehr gespeichert');
+  await houses.context().close();
 
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');

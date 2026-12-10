@@ -8,7 +8,7 @@ import { AUTO_SLOT, capture, createStore, fileName, restore, SLOTS } from './gam
 import { CITIES, message, MONTHS, SCENARIO_LOST, SCENARIO_WON, SCENARIOS } from './game/texts.js';
 import { CityView, tileCenter } from './render/cityView.js';
 import { createStage } from './render/stage.js';
-import { loadKit } from './render/kenney.js';
+import { loadKit, useKit } from './render/kenney.js';
 import { createPreview } from './render/preview.js';
 import { createLife } from './render/life.js';
 import { createSounds } from './audio/sounds.js';
@@ -21,13 +21,12 @@ import { createViewTools } from './ui/viewtools.js';
 import { createAquarium, WATCH_SPEED } from './ui/aquarium.js';
 import { createAdvisor } from './ui/advisor.js';
 import { createSavesDialog, describe } from './ui/savesDialog.js';
+import { createSettings, readHouses } from './ui/settings.js';
 import { download } from './ui/download.js';
 
 const START_CITY = 'haight';
 const DEMAND_MAX = 1500; // So weit reicht die Nachfrage der Engine nach oben und unten.
 const DEBUG = new URLSearchParams(location.search).has('debug');
-// Probeweise andere Gebäude, siehe render/kenney.js
-const KENNEY = new URLSearchParams(location.search).get('haeuser') === 'kenney';
 const AUTOSAVE = 15; // Sekunden zwischen zwei automatischen Spielständen
 
 const $ = (id) => document.getElementById(id);
@@ -64,6 +63,20 @@ try {
   // Der Browser verbietet es; dann gibt es nur Dateien.
 }
 const store = createStore(storage);
+
+/** Neue oder klassische Gebäude. @returns {Promise<boolean>} false, wenn die neuen fehlen */
+async function chooseHouses(houses) {
+  useKit(houses === 'new');
+  let ok = true;
+  if (houses === 'new') {
+    await loadKit().catch((error) => {
+      console.warn(error);
+      ok = false;
+    });
+  }
+  view?.reset(); // die Bildschleife baut die Stadt gleich neu auf
+  return ok;
+}
 
 function autosave() {
   sinceSave = 0;
@@ -278,6 +291,7 @@ function setUpGame() {
     onImpossible: (text) => notices.show({ text, tone: 'info' }),
     onChange: changed,
   });
+  createSettings({ storage, onHouses: chooseHouses });
   createViewTools({
     onLayer: (id) => life.setLayer(id),
     onDaylight(mode) {
@@ -418,8 +432,8 @@ try {
     locateFile: (file) => (file.endsWith('.wasm') ? wasmUrl : dataUrl),
     onEvent,
   });
-  // Klappt das Laden nicht, bleiben die eigenen Gebäude.
-  if (KENNEY) await loadKit().catch((error) => console.warn(error));
+  // Klappt das Laden nicht, gibt es die klassischen Gebäude.
+  await chooseHouses(readHouses(storage));
   $('start').textContent = resumable ? 'Neu anfangen' : 'Stadt starten';
   $('start').disabled = false;
   $('watch').disabled = false;
