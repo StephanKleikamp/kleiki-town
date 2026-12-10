@@ -32,6 +32,26 @@ ENGINE_DIR=.build/debug-out test/fuzz.sh 8   # alle Städte durchprüfen (einige
 Nach jeder Änderung am C++-Code: Debug-Engine bauen, `fuzz.sh` laufen lassen,
 dann die normale Engine bauen und `src/engine/wasm` mit einchecken.
 
+## Vorschau
+
+<https://kleiki-town.stephan-kleikamp.de> mit Passwort (Benutzer `stephan`,
+Passwort auf dem Server in `/root/.kleiki-town-preview-password`).
+Coolify-Projekt `qkzafugvg18rby6pb9hddqav`, App `enbdbsknxc4dcdglut1xbo9l`;
+ein Push auf `main` deployt. Lokal wie in Coolify bauen:
+
+```bash
+docker build -t kleiki-town-local . && docker run -d --rm -p 127.0.0.1:8099:80 --name kleiki-town-local kleiki-town-local
+```
+
+Browser-Test gegen die Vorschau:
+
+```bash
+E2E_AUTH="stephan:$(cat /root/.kleiki-town-preview-password)" node test/browser.mjs https://kleiki-town.stephan-kleikamp.de/
+```
+
+Bei der Veröffentlichung: Passwortschutz aus, `X-Robots-Tag` in `nginx.conf` entfernen,
+Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
+
 ## Aufbau
 
 - `src/engine/engine.js` – Schicht um die WebAssembly-Engine
