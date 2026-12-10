@@ -11,7 +11,7 @@ image=emscripten/emsdk:7.0.4
 work="$root/.build/$mode"
 
 # DYNAMIC_EXECUTION=0: kein eval/new Function, damit die CSP streng bleiben kann.
-link='-sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker,node -sALLOW_MEMORY_GROWTH=1 -sEXPORTED_RUNTIME_METHODS=HEAPU16,wasmMemory -sDYNAMIC_EXECUTION=0 -lembind'
+link='-sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker,node -sALLOW_MEMORY_GROWTH=1 -sEXPORTED_RUNTIME_METHODS=HEAPU16,wasmMemory,FS -sDYNAMIC_EXECUTION=0 -lembind'
 
 case "$mode" in
   release) cxx='-std=c++17 -O2'; link="$link -O2"; out="$root/src/engine/wasm" ;;

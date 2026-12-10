@@ -2,6 +2,7 @@
 // Braucht Playwright aus /root/tools/browser-check. WebGL läuft ohne Grafikkarte
 // über SwiftShader und ist deshalb sehr langsam, die Wartezeiten sind großzügig.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire('/root/tools/browser-check/package.json');
@@ -87,6 +88,7 @@ try {
   assert.match(title, /Veränderte Fassung/);
   // Die Marke von Electronic Arts darf in der Oberfläche nicht vorkommen.
   assert.doesNotMatch(await page.content(), new RegExp(['sim', 'city'].join(''), 'i'));
+  assert.ok(await page.isHidden('#resume'), 'ohne Spielstand kein „Weiterspielen“');
   step('Titelbild mit Pflicht-Hinweis, Engine geladen');
 
   await start(page);
@@ -368,6 +370,79 @@ try {
   await page.click('#sound');
   await page.waitForFunction(() => window.kleiki.sounds.info().state === 'running', null, WAIT);
   step(`Geräusche beim Bauen und Abreißen, abschaltbar (${Object.keys(played).join(', ')})`);
+
+  // Speichern, Laden, Dateien, Bild
+  const slot = (n) => page.textContent(`[data-slot="${n}"]`);
+  await page.click('[data-speed="0"]');
+  await page.click('#menu-save');
+  assert.match(await slot(1), /Platz 1: leer/);
+  await page.click('[data-slot="1"] [data-action="save"]');
+  assert.match(await slot(1), /Platz 1: Kyoto.*Einwohner.*gespeichert/);
+  const saved = { funds: await funds(page), date: await text(page, 'date') };
+  await page.click('#saves form button');
+  await page.click('#menu-city');
+  await page.click('[data-city="haight"]');
+  await page.click('#menu-save');
+  await page.click('[data-slot="1"] [data-action="load"]');
+  assert.equal(await text(page, 'city-name'), 'Kyoto');
+  assert.equal(await funds(page), saved.funds);
+  await page.waitForFunction((date) => document.getElementById('date').textContent === date, saved.date, WAIT);
+  step(`Speichern auf Platz 1 und wieder laden: Kyoto, ${saved.date}`);
+
+  await page.click('#menu-save');
+  await page.click('[data-slot="1"] [data-action="delete"]');
+  assert.match(await slot(1), /Kyoto.*Wirklich\?/, 'einmal Tippen löscht noch nicht');
+  await page.click('[data-slot="1"] [data-action="delete"]');
+  assert.match(await slot(1), /Platz 1: leer/);
+  step('Löschen erst beim zweiten Tippen');
+
+  const [cityDownload] = await Promise.all([page.waitForEvent('download'), page.click('#export')]);
+  assert.equal(cityDownload.suggestedFilename(), 'Kyoto.cty');
+  const cityBytes = readFileSync(await cityDownload.path());
+  assert.equal(cityBytes.length, 27_120);
+  const openFile = (name, buffer) => page.setInputFiles('#import-file', { name, mimeType: 'application/octet-stream', buffer });
+  await openFile('kaputt.cty', Buffer.from('kein Spielstand'));
+  await page.waitForSelector('#save-problem:not([hidden])');
+  assert.equal(await text(page, 'save-problem'), '„kaputt.cty“ ist keine Stadt-Datei (.cty).');
+  await openFile('meine_stadt.cty', cityBytes);
+  await page.waitForFunction(() => !document.querySelector('#saves[open]'), null, WAIT);
+  assert.equal(await text(page, 'city-name'), 'meine stadt');
+  step('Stadt als Datei herunterladen und wieder öffnen, falsche Dateien werden abgelehnt');
+
+  const [pictureDownload] = await Promise.all([page.waitForEvent('download'), page.click('#photo')]);
+  assert.match(pictureDownload.suggestedFilename(), /^meine-stadt-\d{4}\.png$/);
+  const picture = readFileSync(await pictureDownload.path());
+  assert.equal(picture.subarray(1, 4).toString(), 'PNG');
+  assert.ok(picture.length > 50_000, `Bild nur ${picture.length} Bytes, vermutlich leer`);
+  if (process.env.E2E_PICTURE) await pictureDownload.saveAs(process.env.E2E_PICTURE);
+  step(`Bild von der Stadt: ${Math.round(picture.length / 1024)} KB`);
+
+  // Neu laden: Der Stand wurde beim Verlassen von selbst gesichert.
+  await page.evaluate(() => (window.kleiki.engine.sim.totalFunds = 12_345));
+  await page.reload();
+  await page.waitForSelector('#resume:not([disabled])');
+  assert.equal(await text(page, 'resume'), 'Weiterspielen: meine stadt');
+  assert.match(await text(page, 'resume-detail'), /12\.345\s\$/);
+  assert.equal(await text(page, 'start'), 'Neu anfangen');
+  await page.click('#resume');
+  await page.waitForFunction(() => window.kleiki?.stage.info().calls > 0, null, WAIT);
+  assert.equal(await text(page, 'city-name'), 'meine stadt');
+  assert.ok(Math.abs((await funds(page)) - 12_345) < 500);
+  step('Nach dem Neuladen: „Weiterspielen“ bringt die Stadt zurück');
+
+  // Als App: Manifest, Symbole und Spielen ohne Netz
+  const manifest = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
+  assert.equal(manifest.name, 'Kleiki-Town');
+  for (const icon of manifest.icons) assert.equal(await page.evaluate(async (src) => (await fetch(src)).status, icon.src), 200, icon.src);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.waitForSelector('#resume:not([disabled])');
+  await page.click('#resume');
+  await page.waitForFunction(() => window.kleiki?.stage.info().calls > 0, null, WAIT);
+  assert.equal(await text(page, 'city-name'), 'meine stadt');
+  await page.context().setOffline(false);
+  step('Als App installierbar und ohne Netz spielbar');
   await page.context().close();
 
   // Handy mit Fingern. Playwright kann nur tippen, Gesten gehen über das DevTools-Protokoll.
@@ -393,6 +468,15 @@ try {
   assert.ok(menu.x >= 0 && menu.x + menu.width <= side.x, JSON.stringify(menu));
   await phone.tap('#layers-button');
   step('Handy: die Knöpfe am Rand und ihr Menü passen auf den Bildschirm');
+
+  await phone.tap('#menu-save');
+  await phone.tap('[data-slot="2"] [data-action="save"]');
+  const saveBox = await phone.locator('#saves').boundingBox();
+  const widest = await phone.evaluate(() => Math.max(...[...document.querySelectorAll('#saves button')].map((b) => b.getBoundingClientRect().right)));
+  assert.ok(saveBox.x >= 0 && saveBox.x + saveBox.width <= 390 && widest <= saveBox.x + saveBox.width, `${JSON.stringify(saveBox)} ${widest}`);
+  if (process.env.E2E_PICTURE) await phone.screenshot({ path: process.env.E2E_PICTURE.replace('.png', '-handy.png') });
+  await phone.tap('#saves form button');
+  step('Handy: Speichern-Fenster passt auf den Bildschirm');
 
   const cdp = await phone.context().newCDPSession(phone);
   async function gesture(from, to) {

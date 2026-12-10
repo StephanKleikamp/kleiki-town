@@ -14,6 +14,9 @@ run() {
     fail=1
   fi
 }
+# Zuerst die fremden Daten: absichtlich verfälschte Stadt-Dateien.
+node test/import-fuzz.mjs 150 2>&1 | grep -v '^ *0x\|^=>' | cut -c1-220 | tail -15
+[ "${PIPESTATUS[0]}" = 0 ] || fail=1
 for file in vendor/micropolis/content/micropolis/cities/*.cty; do
   run "$(basename "$file" .cty)" "$years" 1 1
 done

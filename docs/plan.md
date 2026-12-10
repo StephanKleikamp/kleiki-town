@@ -28,9 +28,10 @@ Jede Phase wird einzeln mit Stephan abgestimmt, vor dem Live-Schalten wird gefra
 4. **Leben** – gebaut (2026-12-10): Fahrzeuge, Schiffe, Flugzeug, Hubschrauber, Tornado,
    Monster in 3D; Rauch, Feuer, Tag/Nacht, Geräusche; Einblendungen für Verkehr,
    Kriminalität, Verschmutzung, Bodenwert.
-5. **Speichern & Extras:** Spielstände im Browser, `.cty`-Import/-Export, Screenshot, PWA;
-   optional KI-Berater über Groq.
+5. **Speichern & Extras** – gebaut (2026-12-10): Spielstände im Browser, `.cty`-Import/-Export,
+   Screenshot, PWA. Der optionale KI-Berater über Groq ist nicht gebaut: Er braucht einen
+   eigenen Server und einen Datenschutz-Absatz zu Groq.
 6. **Veröffentlichung:** Repo öffentlich, Dockerfile (nginx), Coolify, Subdomain, Karte unter
    „Spiele“, Abschnitt in der Datenschutzerklärung (ohne Berater: keine Cookies, nur
-   localStorage/IndexedDB, keine Drittdienste), Cockpit-Tracker, Monitor auf
+   localStorage und Cache Storage, siehe README; keine Drittdienste), Cockpit-Tracker, Monitor auf
    status.stephan-kleikamp.de. CSP: `script-src 'self' 'wasm-unsafe-eval'`.

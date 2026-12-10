@@ -5,14 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kleiki-Town</title>
   <meta name="description" content="Kleiki-Town: baue und verwalte deine eigene Stadt im Browser.">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- use-credentials: sonst scheitert der Abruf hinter dem Passwortschutz -->
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <meta name="theme-color" content="#10151c">
+  <meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
   <main id="title" class="screen">
     <h1>Kleiki-Town</h1>
     <p class="claim">Baue und verwalte deine eigene Stadt.</p>
+    <button id="resume" type="button" hidden disabled></button>
+    <small id="resume-detail" class="note" hidden></small>
     <button id="start" type="button" disabled>Engine lädt …</button>
-    <p class="note">Entwicklungsstand: Du kannst Städte gründen, bauen und regieren. Gespeichert wird noch nichts.</p>
+    <p class="note">Entwicklungsstand: Du kannst Städte gründen, bauen und regieren. Gespeichert wird nur in deinem Browser.</p>
     <p class="legal">
       Veränderte Fassung des freien Quellcodes von Micropolis (GPL-3.0).<br>
       <a href="https://www.micropolis.com" target="_blank" rel="noopener">Micropolis is a registered trademark of Micropolis Corporation (Micropolis GmbH) and is licensed here as a courtesy of the owner under the Micropolis Public Name License.</a>
@@ -47,6 +54,8 @@
       <div class="underbar">
         <ul id="notices" aria-live="polite" aria-label="Meldungen"></ul>
         <div class="viewtools" role="group" aria-label="Ansicht">
+          <button type="button" id="menu-save" aria-label="Speichern und Laden" title="Speichern und Laden">💾</button>
+          <button type="button" id="photo" aria-label="Bild von der Stadt speichern" title="Bild von der Stadt speichern">📷</button>
           <button type="button" id="layers-button" aria-label="Einblendungen" title="Einblendungen" aria-expanded="false" aria-controls="layers">🔍</button>
           <button type="button" id="daylight"></button>
           <button type="button" id="sound" aria-label="Geräusche" aria-pressed="true" title="Geräusche ausschalten">🔊</button>
@@ -79,7 +88,7 @@
 
   <dialog id="newgame" class="panel">
     <h2 tabindex="-1" autofocus>Neue Stadt</h2>
-    <p class="note">Die jetzige Stadt geht dabei verloren, Speichern kommt später.</p>
+    <p class="note">Willst du die jetzige Stadt behalten, speichere sie vorher mit 💾.</p>
     <h3>Eigene Stadt gründen</h3>
     <label class="field">Name <input id="new-name" type="text" maxlength="20" value="Neustadt" autocomplete="off"></label>
     <fieldset id="new-level"><legend>Schwierigkeit und Startgeld</legend></fieldset>
@@ -127,6 +136,21 @@
     <p id="story-text"></p>
     <p id="story-goal" class="goal"></p>
     <form method="dialog"><button id="story-ok" class="primary">Weiter</button></form>
+  </dialog>
+
+  <dialog id="saves" class="panel">
+    <h2 tabindex="-1" autofocus>Speichern und Laden</h2>
+    <ul id="slot-list"></ul>
+    <p id="save-problem" class="problem" role="alert" hidden></p>
+    <p class="note">Die Spielstände liegen nur in diesem Browser. Wer die Browserdaten löscht, löscht auch sie.</p>
+    <h3>Als Datei</h3>
+    <div class="files">
+      <button id="export" type="button">Stadt herunterladen</button>
+      <button id="import" type="button">Datei öffnen …</button>
+      <input id="import-file" type="file" hidden>
+    </div>
+    <p class="note">Das Format .cty versteht auch das Original. Zuschüsse und Szenario-Aufgabe stehen nicht in der Datei, nur in den Spielständen oben.</p>
+    <form method="dialog"><button>Schließen</button></form>
   </dialog>
 
   <dialog id="about">

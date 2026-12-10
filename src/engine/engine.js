@@ -10,6 +10,52 @@ export const LAYER_H = 50;
 /** Die unteren 10 Bit eines Feldes sind die Kachelnummer, der Rest sind Flags. */
 export const TILE_MASK = 0x03ff;
 
+/** So groß ist eine klassische .cty-Datei: Verlauf (3120 Bytes) und Karte (24000). */
+export const SAVE_SIZE = 27120;
+/** MicropolisCore hängt eine zweite, ungenutzte Ebene an. */
+const LONG_SAVE_SIZE = 51120;
+const SAVE_PATH = '/kleiki.cty';
+const MAP_OFFSET = 3120;
+const TILE_COUNT = 1019; // höhere Kachelnummern gibt es nicht
+
+/** Sieht das nach einer Stadt-Datei aus? Schützt die Engine vor beliebigen Dateien. */
+export function isCityFile(bytes) {
+  if (bytes.length !== SAVE_SIZE && bytes.length !== LONG_SAVE_SIZE) return false;
+  for (let i = MAP_OFFSET; i < SAVE_SIZE; i += 2) {
+    // Zwei Bytes je Feld, das höherwertige zuerst.
+    if ((((bytes[i] << 8) | bytes[i + 1]) & TILE_MASK) >= TILE_COUNT) return false;
+  }
+  return true;
+}
+
+const ZONEBIT = 0x0400; // markiert die Mitte eines Gebäudes
+
+/** Wie weit ein Gebäude von seiner Mitte nach Osten und Süden reicht. */
+function reach(tile) {
+  if (tile >= 709 && tile <= 744) return 4; // Flughafen, 6 × 6
+  if (tile < 693 || (tile >= 761 && tile <= 778)) return 1; // 3 × 3
+  return 2; // 4 × 4: Hafen, Kraftwerke, Stadion
+}
+
+/**
+ * Die Engine setzt voraus, dass jedes Gebäude ganz auf der Karte steht, und
+ * schreibt sonst in fremden Speicher. Im Spiel geht das nicht anders, in einer
+ * verfälschten Datei schon: Dort verlieren solche Gebäude ihre Mitte.
+ */
+export function repairCityFile(bytes) {
+  const fixed = bytes.slice();
+  for (let x = 0; x < WORLD_W; x++) {
+    for (let y = 0; y < WORLD_H; y++) {
+      const at = MAP_OFFSET + (x * WORLD_H + y) * 2;
+      const word = (fixed[at] << 8) | fixed[at + 1];
+      if (!(word & ZONEBIT)) continue;
+      const far = reach(word & TILE_MASK);
+      if (x < 1 || y < 1 || x + far >= WORLD_W || y + far >= WORLD_H) fixed[at] &= ~(ZONEBIT >> 8);
+    }
+  }
+  return fixed;
+}
+
 const PLENTY = 1_000_000_000;
 
 /**
@@ -133,6 +179,31 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
     loadScenario(id) {
       sim.loadScenario(module.Scenario[id]);
       prepare();
+    },
+
+    /** Die Stadt als Inhalt einer .cty-Datei. */
+    saveBytes() {
+      if (!sim.saveFile(SAVE_PATH)) throw new Error('Die Engine konnte nicht speichern');
+      const bytes = module.FS.readFile(SAVE_PATH).slice(0, SAVE_SIZE);
+      module.FS.unlink(SAVE_PATH);
+      return bytes;
+    },
+
+    /**
+     * Stadt aus dem Inhalt einer .cty-Datei laden.
+     * @returns {boolean} false, wenn es keine Stadt-Datei ist; dann bleibt alles, wie es war
+     */
+    loadBytes(bytes) {
+      if (!isCityFile(bytes)) return false;
+      module.FS.writeFile(SAVE_PATH, repairCityFile(bytes));
+      const ok = sim.loadCity(SAVE_PATH);
+      module.FS.unlink(SAVE_PATH);
+      if (ok) prepare();
+      return ok;
+    },
+
+    get disasters() {
+      return disasters;
     },
 
     /** Zufällige Katastrophen an oder aus. Gilt auch für später geladene Städte. */

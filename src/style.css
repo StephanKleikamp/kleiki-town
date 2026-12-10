@@ -32,7 +32,9 @@ button, select {
   cursor: pointer;
 }
 button:disabled { opacity: 0.6; cursor: default; }
-#start { background: var(--accent); border-color: var(--accent); color: #0b1a10; font-weight: 600; }
+#start, #resume { background: var(--accent); border-color: var(--accent); color: #0b1a10; font-weight: 600; }
+#start.secondary { background: var(--card); border-color: #334155; color: var(--text); font-weight: 400; }
+#resume-detail { margin: 0.3rem 0 0.9rem; }
 
 body.playing { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 #game { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
@@ -323,3 +325,23 @@ fieldset { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.6rem 0; b
 #legend i { width: 6rem; height: 0.7rem; border-radius: 0.35rem; }
 #legend i.warm { background: linear-gradient(90deg, rgb(40 26 20), rgb(255 140 30)); }
 #legend i.cool { background: linear-gradient(90deg, rgb(14 22 48), rgb(110 195 255)); }
+
+/* Speichern und Laden */
+#slot-list { list-style: none; margin: 0.5rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+#slot-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #334155;
+  border-radius: 0.5rem;
+}
+#slot-list li > div:first-child { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+#slot-list small { color: var(--muted); }
+#slot-list .actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
+#slot-list button { font-size: 0.85rem; padding: 0.35rem 0.7rem; }
+#slot-list button.sure { background: #7f2d2d; border-color: #b45252; }
+.files { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.problem { color: #ff9d8a; }

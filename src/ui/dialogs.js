@@ -56,8 +56,9 @@ function slider(parent, id, label, max, value, onInput) {
  * @param {(id: string) => void} options.onScenario  z. B. "SC_HAMBURG"
  * @param {(id: string) => void} options.onExample   z. B. "kyoto"
  * @param {(text: string) => void} options.onImpossible
+ * @param {() => void} options.onChange  der Spieler hat an der Stadt etwas verändert
  */
-export function createDialogs({ engine, cityName, onNewMap, onScenario, onExample, onImpossible }) {
+export function createDialogs({ engine, cityName, onNewMap, onScenario, onExample, onImpossible, onChange }) {
   // --- Neue Stadt ---
   LEVELS.forEach((level, i) => {
     const label = create('label');
@@ -94,11 +95,13 @@ export function createDialogs({ engine, cityName, onNewMap, onScenario, onExampl
     const outputs = {};
     outputs.tax = slider(box, 'tax', 'Steuersatz', 20, first.tax, (value) => {
       setTax(engine, value);
+      onChange();
       refresh();
     });
     for (const area of first.areas) {
       outputs[area.id] = slider(box, `fund-${area.id}`, area.label, 100, area.percent, (value) => {
         setFunding(engine, area.id, value);
+        onChange();
         refresh();
       });
     }
@@ -174,13 +177,18 @@ export function createDialogs({ engine, cityName, onNewMap, onScenario, onExampl
   const triggers = DISASTERS.map((d) => {
     const button = choice($('disaster-list'), `${d.icon} ${d.label}`, '', () => {
       $('disasters').close();
-      if (!trigger(engine, d.id)) onImpossible(d.impossible);
+      if (trigger(engine, d.id)) onChange();
+      else onImpossible(d.impossible);
     });
     button.dataset.disaster = d.id;
     return { button, d };
   });
-  $('random-disasters').addEventListener('change', () => engine.setDisasters($('random-disasters').checked));
+  $('random-disasters').addEventListener('change', () => {
+    engine.setDisasters($('random-disasters').checked);
+    onChange();
+  });
   function openDisasters() {
+    $('random-disasters').checked = engine.disasters; // ein Spielstand kann es geändert haben
     for (const { button, d } of triggers) {
       button.disabled = !canTrigger(engine, d.id);
       button.title = button.disabled ? 'Dafür brauchst du ein Atomkraftwerk.' : '';

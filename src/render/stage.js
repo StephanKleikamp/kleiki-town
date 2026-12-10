@@ -136,6 +136,11 @@ export function createStage(canvas, view) {
     camera,
     controls,
     setNight,
+    /** Das aktuelle Bild als PNG. Neu zeichnen, sonst ist der Puffer schon leer. */
+    photo() {
+      renderer.render(scene, camera);
+      return new Promise((resolve) => renderer.domElement.toBlob(resolve, 'image/png'));
+    },
 
     setBuilding(on) {
       building = on;

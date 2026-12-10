@@ -3,7 +3,8 @@ import './style.css';
 import createModule from './engine/wasm/micropolisengine.js';
 import wasmUrl from './engine/wasm/micropolisengine.wasm?url';
 import dataUrl from './engine/wasm/micropolisengine.data?url';
-import { createEngine } from './engine/engine.js';
+import { createEngine, isCityFile } from './engine/engine.js';
+import { AUTO_SLOT, capture, createStore, fileName, restore } from './game/saves.js';
 import { CITIES, message, MONTHS, SCENARIO_LOST, SCENARIO_WON, SCENARIOS } from './game/texts.js';
 import { CityView, tileCenter } from './render/cityView.js';
 import { createStage } from './render/stage.js';
@@ -16,10 +17,13 @@ import { buildMessage, createToolbar } from './ui/toolbar.js';
 import { createNotices } from './ui/notices.js';
 import { createDialogs } from './ui/dialogs.js';
 import { createViewTools } from './ui/viewtools.js';
+import { createSavesDialog, describe } from './ui/savesDialog.js';
+import { download } from './ui/download.js';
 
 const START_CITY = 'haight';
 const DEMAND_MAX = 1500; // So weit reicht die Nachfrage der Engine nach oben und unten.
 const DEBUG = new URLSearchParams(location.search).has('debug');
+const AUTOSAVE = 15; // Sekunden zwischen zwei automatischen Spielständen
 
 const $ = (id) => document.getElementById(id);
 const numbers = new Intl.NumberFormat('de-DE');
@@ -39,6 +43,25 @@ let dialogs = null;
 let cityName = '';
 let funding = []; // Prozentsätze vor dem Jahreswechsel
 let speed = 16; // Simulationsschritte pro Sekunde
+// Automatisch gespeichert wird erst, wenn man selbst etwas verändert hat. Sonst
+// überschriebe schon das Ansehen einer Beispielstadt die eigene.
+let touched = false;
+let sinceSave = 0;
+
+let storage = null;
+try {
+  storage = window.localStorage;
+} catch {
+  // Der Browser verbietet es; dann gibt es nur Dateien.
+}
+const store = createStore(storage);
+
+function autosave() {
+  sinceSave = 0;
+  if (touched) store.write(AUTO_SLOT, capture(engine, cityName));
+}
+
+const changed = () => (touched = true);
 
 function onEvent(name, data) {
   if (name === 'updateDemand') Object.assign(demand, data);
@@ -129,7 +152,10 @@ function frame(now) {
   funding = percentages();
   engine.tick(steps);
 
-  const changed = view.update(engine.map());
+  sinceSave += dt;
+  if (sinceSave >= AUTOSAVE) autosave();
+
+  const redrawn = view.update(engine.map());
   life.update(engine, dt, moving);
   if (moving) {
     dayClock += dt;
@@ -139,7 +165,7 @@ function frame(now) {
   const dark = nightness(dayClock, daylight);
   night = Math.abs(dark - night) < 0.005 ? dark : night + (dark - night) * Math.min(1, dt * 3);
   stage.setNight(night);
-  stage.render(now / 1000, changed > 0);
+  stage.render(now / 1000, redrawn > 0);
   renderHud();
   if (DEBUG && now - debugTime > 500) {
     debugTime = now;
@@ -151,6 +177,8 @@ function frame(now) {
 
 /** Andere Stadt zeigen. `load` lädt oder erzeugt sie in der Engine. */
 function openCity(name, load) {
+  autosave(); // die verlassene Stadt nicht verlieren
+  touched = false;
   notices.clear();
   cityName = name;
   setText('city-name', name);
@@ -164,6 +192,39 @@ function openCity(name, load) {
 
 const openExample = (id) => openCity(CITIES[id], () => engine.loadCity(id));
 
+function loadSave(save) {
+  openCity(save.name, () => restore(engine, save));
+  changed();
+  notices.show({ text: `„${save.name}“ geladen.`, tone: 'info' }, -1, -1, 'saves');
+}
+
+function setUpSaving() {
+  const say = (text) => notices.show({ text, tone: 'info' }, -1, -1, 'saves');
+  createSavesDialog({
+    store,
+    current: () => capture(engine, cityName),
+    bytes: () => engine.saveBytes(),
+    cityName: () => cityName,
+    onLoad: loadSave,
+    onImport(bytes, name) {
+      if (!isCityFile(bytes)) return false;
+      openCity(name, () => engine.loadBytes(bytes));
+      changed();
+      return true;
+    },
+    say,
+  });
+  $('photo').addEventListener('click', async () => {
+    const picture = await stage.photo();
+    if (!picture) return say('Das Bild ließ sich nicht erstellen.');
+    download(picture, fileName(`${cityName} ${engine.state().year}`, 'png'));
+    say('Bild von der Stadt gespeichert.');
+  });
+  // Beim Wegwischen oder Schließen noch schnell sichern.
+  addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && autosave());
+  addEventListener('pagehide', autosave);
+}
+
 function setUpGame() {
   notices = createNotices($('notices'), (x, y) => stage.goTo(...tileCenter(x, y)));
   dialogs = createDialogs({
@@ -176,6 +237,7 @@ function setUpGame() {
     },
     onExample: openExample,
     onImpossible: (text) => notices.show({ text, tone: 'info' }),
+    onChange: changed,
   });
   createViewTools({
     onLayer: (id) => life.setLayer(id),
@@ -217,6 +279,7 @@ function setUpBuilding() {
     },
     onInfo(info) {
       if (info.result) sounds.play(!info.result.count ? 'UhUh' : tool.id === 'bulldoze' ? 'demolish' : 'build');
+      if (info.result?.count) changed();
       showInfo(info);
     },
   });
@@ -228,8 +291,11 @@ function setUpBuilding() {
   markTool(null);
 }
 
-function startGame() {
+/** @param {object} [save]  Spielstand zum Weiterspielen */
+function startGame(save) {
   sounds.unlock(); // geht nur aus einem Klick heraus
+  // Ab jetzt auch ohne Netz. Beim Entwickeln würde der Zwischenspeicher stören.
+  if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch((error) => console.warn('Kein Offline-Speicher:', error));
   $('title').hidden = true;
   $('game').hidden = false;
   document.body.classList.add('playing');
@@ -244,7 +310,9 @@ function startGame() {
   }
   setUpBuilding();
   setUpGame();
-  openExample(START_CITY);
+  setUpSaving();
+  if (save) loadSave(save);
+  else openExample(START_CITY);
   $('debug').hidden = !DEBUG;
   if (DEBUG) window.kleiki = { engine, view, stage, life, sounds };
   // Handys stellen den Ton manchmal wieder ab, die nächste Berührung weckt ihn.
@@ -264,7 +332,17 @@ for (const button of document.querySelectorAll('[data-speed]')) {
   });
 }
 $('about-open').addEventListener('click', () => $('about').showModal());
-$('start').addEventListener('click', startGame);
+$('start').addEventListener('click', () => startGame());
+
+const resumable = store.read(AUTO_SLOT);
+if (resumable) {
+  $('resume').textContent = `Weiterspielen: ${resumable.name}`;
+  $('resume-detail').textContent = describe(resumable);
+  $('resume').hidden = false;
+  $('resume-detail').hidden = false;
+  $('start').classList.add('secondary');
+  $('resume').addEventListener('click', () => startGame(resumable));
+}
 
 try {
   engine = await createEngine({
@@ -272,8 +350,9 @@ try {
     locateFile: (file) => (file.endsWith('.wasm') ? wasmUrl : dataUrl),
     onEvent,
   });
-  $('start').textContent = 'Stadt starten';
+  $('start').textContent = resumable ? 'Neu anfangen' : 'Stadt starten';
   $('start').disabled = false;
+  $('resume').disabled = false;
 } catch (error) {
   console.error(error);
   $('start').textContent = 'Die Engine konnte nicht geladen werden';

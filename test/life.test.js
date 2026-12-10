@@ -52,6 +52,7 @@ test('Züge fahren dort, wo die Schienen liegen', async () => {
 test('Tornado und Monster erscheinen als Figuren mit eigener Kennung, das Monster brüllt', async () => {
   const { engine, sounds } = await start();
   engine.loadCity('kyoto');
+  engine.sim.seedRandom(3); // fester Zufall: nicht in jedem Verlauf kommt das Monster zum Brüllen
   engine.sim.makeTornado();
   engine.sim.makeMonster();
   engine.tick(20);

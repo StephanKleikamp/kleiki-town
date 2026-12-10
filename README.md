@@ -9,14 +9,17 @@ Originalprogramm.
 
 ## Stand
 
-Phasen 1 bis 4: Die Städte erscheinen als 3D-Karte, man kann bauen und abreißen
+Phasen 1 bis 5: Die Städte erscheinen als 3D-Karte, man kann bauen und abreißen
 (Maus oder Finger) und regiert die Stadt: Haushalt und Steuern, Meldungen auf
 Deutsch, Bericht mit Bewertung und Diagrammen, neue Karten, acht Szenarien und
 Katastrophen. Autos, Züge, Schiffe, Flugzeug, Hubschrauber, Tornado und Monster
 bewegen sich in 3D, es raucht und brennt, Tag und Nacht wechseln, dazu Geräusche
 und Einblendungen für Verkehr, Verschmutzung, Kriminalität und Bodenwert.
+Städte lassen sich im Browser speichern (drei Plätze und automatisch), als
+`.cty`-Datei herunterladen und öffnen, als Bild festhalten; das Spiel ist als App
+installierbar und läuft ohne Netz.
 Stephan hat die 3D-Karte am 2026-12-10 auf Mac und iPad für gut befunden.
-Noch nicht gespeichert wird (Phase 5). Noch nicht veröffentlicht.
+Noch nicht veröffentlicht.
 Weitere Phasen: [docs/plan.md](docs/plan.md).
 
 ## Befehle
@@ -24,7 +27,7 @@ Weitere Phasen: [docs/plan.md](docs/plan.md).
 ```bash
 npm install
 npm run dev                      # Entwicklungsserver
-npm test                         # alles, was ohne Browser geht (46 Tests)
+npm test                         # alles, was ohne Browser geht (54 Tests)
 npm run build                    # nach dist/
 node test/browser.mjs <url>      # Browser-Test gegen eine laufende Vorschau (einige Minuten)
 node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
@@ -77,6 +80,10 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
   Feuer, Explosionen) und `overlay.js` zusammen
 - `src/audio/sounds.js` – alle Geräusche per Web Audio, keine Tondateien
 - `src/ui/viewtools.js` – Knöpfe für Einblendungen, Tageszeit und Ton
+- `src/game/saves.js` – Format und Ablage der Spielstände (ohne Oberfläche)
+- `src/ui/savesDialog.js` – Fenster „Speichern und Laden“, Dateien
+- `src/sw.js` – Service Worker; `vite.config.js` setzt beim Bauen die Dateiliste davor
+- `public/` – Symbol (`icon.svg`, daraus die PNGs), Manifest, Lizenztexte
 - `src/main.js` – Spieltakt und Oberfläche
 - `vendor/micropolis/` – C++-Quellcode und Städte, Änderungen in
   [AENDERUNGEN.md](vendor/micropolis/AENDERUNGEN.md)
@@ -141,6 +148,28 @@ Cockpit-Tracker einbauen (siehe [docs/plan.md](docs/plan.md), Phase 6).
 - Geräusche meldet die Engine nur mit `setEnableSound(true)`. Der Browser erlaubt Ton
   erst nach einem Klick („Stadt starten“).
 - Weder Ton- noch Tageszeit-Einstellung wird gespeichert.
+
+## Gut zu wissen über Speichern und App
+
+- Ein Spielstand ist die `.cty`-Datei der Engine (27120 Bytes) plus das, was darin
+  fehlt: Name, Schwierigkeit, Zuschüsse, Szenario-Aufgabe mit Restzeit,
+  Katastrophen-Schalter. Eine heruntergeladene Datei enthält nur die `.cty`.
+- Die Verkehrsdichte gehört nicht zum Format: Nach dem Laden sind die Straßen erst
+  leer, und einzelne Häuser verändern sich sofort. Das ist im Original genauso.
+- Fremde Dateien prüft `isCityFile` (Länge, Kachelnummern), bevor die Engine sie sieht.
+  `repairCityFile` nimmt Gebäuden die Mitte, die über den Kartenrand ragen würden:
+  Die Engine schriebe sonst in fremden Speicher und stürzte ab. `test/import-fuzz.mjs`
+  (Teil von `fuzz.sh`) prüft das mit absichtlich verfälschten Dateien.
+- Automatisch gespeichert wird nur, wenn man selbst etwas verändert hat (bauen,
+  Haushalt, Katastrophe, Laden): alle 15 s, beim Wegwischen und vor einem
+  Stadtwechsel. So überschreibt das Ansehen einer Beispielstadt nichts.
+- Im Browser liegen `localStorage` `kleiki-town.save.auto|1|2|3` und der
+  Zwischenspeicher `kleiki-town-<version>` des Service Workers. Keine Cookies.
+  **Das muss in die Datenschutzerklärung, bevor das Spiel öffentlich wird.**
+- Der Service Worker meldet sich erst nach „Stadt starten“ an. Antwortet der Server
+  mit 401 (Passwortschutz), meldet er sich ab, damit der Browser nach dem Passwort fragt.
+- Eine neue Fassung lädt beim nächsten Öffnen aus dem Netz; ohne Netz gilt die alte,
+  bis alle Tabs einmal geschlossen waren.
 
 ## Lizenz
 

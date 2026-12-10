@@ -1,6 +1,28 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
+/** Schreibt sw.js mit der Liste aller Dateien, die zum Spielen ohne Netz nötig sind. */
+function offline() {
+  return {
+    name: 'kleiki-offline',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const built = Object.keys(bundle).filter((file) => file !== 'index.html' && !file.endsWith('.map'));
+      const fixed = readdirSync('public', { recursive: true }).filter((file) => statSync(`public/${file}`).isFile());
+      const files = ['/', ...[...built, ...fixed].map((file) => `/${file}`).sort()];
+      // Neue Nummer, sobald sich irgendetwas ändert.
+      const hash = createHash('sha256').update(files.join()).update(String(bundle['index.html']?.source));
+      for (const file of fixed) hash.update(readFileSync(`public/${file}`));
+      const header = `const VERSION = '${hash.digest('hex').slice(0, 12)}';\nconst FILES = ${JSON.stringify(files)};\n`;
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: header + readFileSync('src/sw.js', 'utf8') });
+    },
+  };
+}
+
 export default defineConfig({
+  plugins: [offline()],
   build: {
     // Die Engine nutzt top-level await und import.meta.url.
     target: 'es2022',

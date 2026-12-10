@@ -24,7 +24,8 @@ AddressSanitizer. Jede Stelle ist im Code mit `Kleiki-Town:` markiert.
 
 Außerdem macht `emscripten.cpp` für die Oberfläche weitere Funktionen und Werte
 sichtbar (Haushalt, neue Städte, Szenarien, Katastrophen, Verlauf, Probleme der
-Bürger, Datenschichten für die Einblendungen, eine Kennung je beweglicher Figur).
+Bürger, Datenschichten für die Einblendungen, eine Kennung je beweglicher Figur,
+das Speichern einer Stadt in eine Datei).
 Das Verhalten der Simulation ändert sich dadurch nicht.
 
 ## Bau
