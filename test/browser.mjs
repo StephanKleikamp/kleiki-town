@@ -877,6 +877,37 @@ try {
   }
   step('Kleine Bildschirme: alle Knöpfe am Rand sind erreichbar');
 
+  // --- Cheat: Doppelklick auf das „o“ in „Town“ ---
+  for (const touch of [false, true]) {
+    const cheater = await open({ viewport: { width: 844, height: 390 }, hasTouch: touch, isMobile: touch });
+    await start(cheater);
+    await cheater.click('[data-speed="0"]');
+    const hit = () => (touch ? cheater.tap('#cheat') : cheater.click('#cheat'));
+    const before = await funds(cheater);
+    // Einmal oder zweimal mit Pause dazwischen zählt nicht.
+    await hit();
+    await cheater.waitForTimeout(900);
+    await hit();
+    await cheater.waitForTimeout(900);
+    assert.equal(await funds(cheater), before);
+    if (touch) {
+      // Zwei Tipps ohne Warten dazwischen: Der Browser ohne Grafikkarte ließe sonst Sekunden vergehen.
+      const box = await cheater.locator('#cheat').boundingBox();
+      const finger = [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
+      const session = await cheater.context().newCDPSession(cheater);
+      const sent = [];
+      for (let i = 0; i < 2; i++) {
+        sent.push(session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger }));
+        sent.push(session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
+      }
+      await Promise.all(sent);
+    } else await cheater.dblclick('#cheat');
+    await cheater.waitForFunction((n) => window.kleiki.engine.sim.totalFunds === n + 10_000, before, WAIT);
+    await cheater.waitForSelector('#notices li:has-text("10.000 $ geschenkt")');
+    await cheater.context().close();
+  }
+  step('Cheat: Doppelklick oder Doppeltippen auf das „o“ bringt 10.000 $');
+
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
 } finally {

@@ -521,6 +521,19 @@ for (const button of document.querySelectorAll('[data-speed]')) {
     for (const other of document.querySelectorAll('[data-speed]')) other.classList.toggle('on', other === button);
   });
 }
+// Cheat: zweimal schnell auf das „o“ in „Town“. Zwei Klicks statt „dblclick“,
+// damit es auch mit dem Finger geht.
+let cheatTap = -Infinity;
+$('cheat').addEventListener('click', (event) => {
+  if (event.timeStamp - cheatTap > 500) {
+    cheatTap = event.timeStamp;
+    return;
+  }
+  cheatTap = -Infinity;
+  engine.sim.totalFunds += 10_000;
+  changed();
+  notices?.show({ text: '💰 10.000 $ geschenkt.', tone: 'good' }, -1, -1, 'cheat');
+});
 $('about-open').addEventListener('click', () => $('about').showModal());
 $('start').addEventListener('click', () => startGame());
 $('watch').addEventListener('click', () => startGame(null, true));
