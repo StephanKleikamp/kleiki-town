@@ -788,6 +788,33 @@ try {
   step('Rückgängig: per Knopf und mit Strg+Z, Felder und Geld sind wieder da');
   await undoing.context().close();
 
+  // --- Neu 5: Übersichtskarte ---
+  for (const [name, width, height] of [['gross', 1100, 800], ['quer', 844, 390], ['hoch', 390, 844]]) {
+    const mapped = await open({ viewport: { width, height } });
+    await start(mapped);
+    await mapped.click('[data-speed="0"]');
+    assert.ok(await mapped.isHidden('#minimap'));
+    await mapped.click('#menu-map');
+    await mapped.waitForSelector('#minimap:not([hidden])');
+    await mapped.waitForTimeout(2000);
+    await mapped.evaluate(() => (document.getElementById('debug').hidden = true));
+    await mapped.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/karte-${name}.png` : undefined, timeout: 90_000 });
+    // Ein Klick rechts unten springt dorthin.
+    const rect = await mapped.locator('#minimap-canvas').boundingBox();
+    await mapped.mouse.click(rect.x + rect.width * 0.8, rect.y + rect.height * 0.75);
+    await cameraUntil(mapped, (now) => Math.abs(now.x - 36) < 3 && Math.abs(now.z - 25) < 3, `Übersichtskarte (${name})`);
+    const outside = await mapped.$$eval('#minimap, .viewtools > button', (all) => all.filter((e) => {
+      const b = e.getBoundingClientRect();
+      const dock = document.querySelector('#tools').getBoundingClientRect();
+      return b.right > innerWidth || b.left < 0 || b.bottom > dock.top;
+    }).map((e) => e.id));
+    assert.deepEqual(outside, [], `${name}: ragt hinaus oder hinter die Werkzeuge`);
+    await mapped.click('#minimap-close');
+    assert.ok(await mapped.isHidden('#minimap'));
+    await mapped.context().close();
+  }
+  step('Übersichtskarte: öffnet, springt beim Antippen, passt auf alle Bildschirme');
+
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
 } finally {

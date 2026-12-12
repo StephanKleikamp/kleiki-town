@@ -63,12 +63,17 @@
             <p id="guide-title"></p>
             <p id="guide-text" class="note"></p>
           </section>
+          <div id="minimap" hidden>
+            <canvas id="minimap-canvas" width="240" height="200" role="img" aria-label="Übersichtskarte der Stadt, antippen springt dorthin"></canvas>
+            <button type="button" id="minimap-close" aria-label="Übersichtskarte schließen" title="Schließen">✕</button>
+          </div>
           <ul id="notices" aria-live="polite" aria-label="Meldungen"></ul>
         </div>
         <div class="viewtools" role="group" aria-label="Ansicht">
           <button type="button" id="menu-aquarium" aria-label="Aquarium: zuschauen, wie eine Stadt von selbst wächst" title="Aquarium: zuschauen, wie eine Stadt von selbst wächst">🐠</button>
           <button type="button" id="menu-save" aria-label="Speichern und Laden" title="Speichern und Laden">💾</button>
           <button type="button" id="photo" aria-label="Bild von der Stadt speichern" title="Bild von der Stadt speichern">📷</button>
+          <button type="button" id="menu-map" aria-label="Übersichtskarte" title="Übersichtskarte" aria-pressed="false">🧭</button>
           <button type="button" id="layers-button" aria-label="Einblendungen" title="Einblendungen" aria-expanded="false" aria-controls="layers">🔍</button>
           <button type="button" id="daylight"></button>
           <button type="button" id="sound" aria-label="Geräusche" aria-pressed="true" title="Geräusche ausschalten">🔊</button>

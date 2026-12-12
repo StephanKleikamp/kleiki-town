@@ -252,6 +252,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 #guide p { margin: 0; }
 #guide-title { font-weight: 600; }
 #guide .note { font-size: 0.8rem; line-height: 1.35; }
+#minimap { position: relative; width: 12rem; padding: 3px; background: rgb(16 21 28 / 0.92); border-radius: 0.5rem; pointer-events: auto; }
+#minimap canvas { display: block; width: 100%; height: auto; border-radius: 0.35rem; touch-action: none; cursor: pointer; image-rendering: pixelated; }
+#minimap button { position: absolute; top: 3px; right: 3px; min-height: 0; padding: 0 0.35rem; background: rgb(16 21 28 / 0.8); border: 0; font-size: 0.75rem; }
+@media (max-width: 600px), (max-height: 560px) { #minimap { width: 9rem; } }
 #tools button.wanted { outline: 3px solid var(--accent); outline-offset: -3px; animation: wanted 1.2s ease-in-out infinite alternate; }
 @keyframes wanted { to { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { #tools button.wanted { animation: none; } }
@@ -383,7 +387,7 @@ fieldset { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.6rem 0; b
 
 /* Flache Bildschirme (Handy quer): Die Knöpfe nebeneinander, untereinander
    verschwänden sie hinter den Werkzeugen. */
-@media (max-height: 560px) {
+@media (max-height: 760px) {
   .viewtools { flex-direction: row; }
   #layers { top: calc(100% + 0.4rem); right: 0; z-index: 5; max-height: calc(100dvh - 12rem); overflow-y: auto; }
 }

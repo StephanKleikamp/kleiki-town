@@ -210,6 +210,17 @@ export function createStage(canvas, view) {
       return [box.left + ((hit.x + 1) / 2) * box.width, box.top + ((1 - hit.y) / 2) * box.height];
     },
 
+    /** Die vier Bildschirmecken auf dem Boden, in Feldern. Für die Übersichtskarte. */
+    viewCorners() {
+      camera.updateMatrixWorld();
+      return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
+        raycaster.setFromCamera(pointer.set(x, y), camera);
+        // Geht der Strahl über den Horizont, endet er weit draußen.
+        if (!raycaster.ray.intersectPlane(floor, hit)) raycaster.ray.at(400, hit);
+        return [hit.x + WORLD_W / 2, hit.z + WORLD_H / 2];
+      });
+    },
+
     /** Zu einem Punkt wandern, Blickwinkel und Abstand bleiben. */
     goTo(x, z) {
       camera.position.x += x - controls.target.x;

@@ -21,6 +21,7 @@ import { createNotices } from './ui/notices.js';
 import { createDialogs } from './ui/dialogs.js';
 import { createInfo } from './ui/info.js';
 import { createGuide } from './ui/guide.js';
+import { createMinimap } from './ui/minimap.js';
 import { findSite } from './game/guide.js';
 import { createViewTools } from './ui/viewtools.js';
 import { createAquarium, WATCH_SPEED } from './ui/aquarium.js';
@@ -50,6 +51,8 @@ let night = 0;
 let building = null; // Zeiger und Tasten beim Bauen
 let info = null; // Karte zum Werkzeug „Info“
 let guide = null; // „Erste Schritte“
+let minimap = null; // Übersichtskarte
+let layer = null; // gewählte Einblendung
 let history = null; // für „Rückgängig“
 let notices = null;
 let aquarium = null; // die Stadt baut sich selbst
@@ -238,6 +241,7 @@ function frame(now) {
   night = Math.abs(dark - night) < 0.005 ? dark : night + (dark - night) * Math.min(1, dt * 3);
   stage.setNight(night);
   stage.render(now / 1000, redrawn > 0);
+  minimap.update(dt);
   renderHud();
   if (DEBUG && now - debugTime > 500) {
     debugTime = now;
@@ -331,7 +335,7 @@ function setUpGame() {
   });
   createSettings({ storage, onHouses: chooseHouses, onOptions: applyOptions });
   createViewTools({
-    onLayer: (id) => life.setLayer(id),
+    onLayer: (id) => (layer = life.setLayer(id)),
     onDaylight(mode) {
       daylight = mode.id;
       notices.show({ text: mode.label, tone: 'info' }, -1, -1, 'daylight');
@@ -462,6 +466,7 @@ function startGame(save, watch = false, learn = false) {
     return;
   }
   guide = createGuide({ engine });
+  minimap = createMinimap({ engine, stage, layer: () => layer });
   setUpBuilding();
   setUpGame();
   setUpSaving();
