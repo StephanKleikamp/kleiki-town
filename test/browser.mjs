@@ -815,6 +815,63 @@ try {
   }
   step('Übersichtskarte: öffnet, springt beim Antippen, passt auf alle Bildschirme');
 
+  // --- Neu 6: Erfolge und Ziele ---
+  const winner = await open({ viewport: { width: 800, height: 500 } });
+  await start(winner);
+  const openGoals = async () => {
+    await winner.click('#menu-goals');
+    await winner.waitForSelector('#goals[open]');
+  };
+  const close = () => winner.click('#goals form button');
+  await openGoals();
+  // Die Beispielstadt zählt nicht.
+  assert.match(await text(winner, 'goal-count'), /^0 von/);
+  assert.ok(await winner.isVisible('#goal-note'));
+  await close();
+  await winner.click('#menu-city');
+  await winner.click('#new-map');
+  await buildingSite(winner);
+  await winner.click('[data-tool="coal"]');
+  await winner.mouse.click(...(await onTile(winner, 60, 50)));
+  await winner.waitForSelector('#notices li.good:has-text("Es werde Licht")');
+  await openGoals();
+  assert.match(await text(winner, 'goal-count'), /^1 von/);
+  assert.match(await text(winner, 'goal-next'), /Nächstes Ziel: Die Ersten sind da/);
+  assert.equal(await winner.$$eval('#goal-list li.done', (all) => all.length), 1);
+  await winner.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/erfolge.png` : undefined, timeout: 90_000 });
+  await close();
+  // Der Vermerk „selbst gegründet“ bleibt im Spielstand.
+  await winner.click('#menu-save');
+  await winner.click('[data-slot="1"] [data-action="save"]');
+  assert.equal(await winner.evaluate(() => JSON.parse(localStorage.getItem('kleiki-town.save.1')).own), true);
+  await winner.click('#saves form button');
+  await winner.reload();
+  await winner.click('#resume');
+  await winner.waitForFunction(() => window.kleiki?.stage.info().calls > 0, null, WAIT);
+  await openGoals();
+  assert.match(await text(winner, 'goal-count'), /^1 von/);
+  assert.equal(await winner.isVisible('#goal-note'), false);
+  await winner.click('#goal-reset');
+  await winner.click('#goal-reset');
+  assert.match(await text(winner, 'goal-count'), /^0 von/);
+  assert.equal(await winner.evaluate(() => localStorage.getItem('kleiki-town.achievements')), null);
+  await close();
+  step('Erfolge: zählen nur in eigenen Städten, bleiben gespeichert, lassen sich löschen');
+  await winner.context().close();
+
+  // Kleines Handy: Alle Knöpfe am Rand bleiben sichtbar.
+  const small = await open({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  await start(small);
+  const hidden = await small.$$eval('.viewtools > button', (all) => all.filter((e) => {
+    const b = e.getBoundingClientRect();
+    return b.right > innerWidth || b.left < 0 || b.bottom > document.querySelector('#tools').getBoundingClientRect().top;
+  }).map((e) => e.id));
+  assert.deepEqual(hidden, []);
+  await small.evaluate(() => (document.getElementById('debug').hidden = true));
+  await small.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/klein.png` : undefined, timeout: 90_000 });
+  step('Kleines Handy: die zehn Knöpfe am Rand passen');
+  await small.context().close();
+
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
 } finally {

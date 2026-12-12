@@ -30,7 +30,7 @@ Entstehungsgeschichte: [docs/plan.md](docs/plan.md).
 ```bash
 npm install
 npm run dev                      # Entwicklungsserver
-npm test                         # alles, was ohne Browser geht (70 Tests)
+npm test                         # alles, was ohne Browser geht (82 Tests)
 npm run build                    # nach dist/
 node test/browser.mjs <url>      # Browser-Test gegen eine laufende Instanz (einige Minuten)
 node tools/shot.mjs <url> <ordner>  # Bildschirmfotos der Karte, Optionen im Dateikopf
@@ -208,6 +208,20 @@ werden.
   `kleiki-town.options` (steht in der Datenschutzerklärung, Abschnitt 39).
 - Ohne Grafikkarte ist der Browser-Test mit den neuen Gebäuden oder Effekten sehr
   langsam. Er läuft deshalb meist klassisch und braucht trotzdem gut 25 Minuten.
+
+## Gut zu wissen über Hilfen im Spiel
+
+- **Blitz** (`src/render/alerts.js`): Gebäudemitten ohne das Strom-Bit der Engine.
+- **Info** (`src/game/inspect.js`): Werte aus dem Abfrage-Werkzeug der Engine
+  (`engine.query`), Art und Versorgung aus der Karte.
+- **Erste Schritte** (`src/game/guide.js`): Die Aufgaben werden an der Karte
+  erkannt, gespeichert wird nichts.
+- **Rückgängig** (`src/build/history.js`): merkt sich je Aktion die geänderten
+  Felder und den Preis, eine Minute lang.
+- **Übersichtskarte** (`src/map/minimap.js`, `src/ui/minimap.js`).
+- **Erfolge** (`src/game/achievements.js`): zählen nur in Städten mit dem Vermerk
+  `own` (neue Karte oder Anleitung), Szenario-Siege immer. Gespeichert in
+  `kleiki-town.achievements` (Datenschutz, Abschnitt 39).
 
 ## Lizenz
 

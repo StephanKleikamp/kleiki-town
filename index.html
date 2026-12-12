@@ -75,6 +75,7 @@
           <button type="button" id="photo" aria-label="Bild von der Stadt speichern" title="Bild von der Stadt speichern">📷</button>
           <button type="button" id="menu-map" aria-label="Übersichtskarte" title="Übersichtskarte" aria-pressed="false">🧭</button>
           <button type="button" id="layers-button" aria-label="Einblendungen" title="Einblendungen" aria-expanded="false" aria-controls="layers">🔍</button>
+          <button type="button" id="menu-goals" aria-label="Erfolge und Ziele" title="Erfolge und Ziele">🏆</button>
           <button type="button" id="daylight"></button>
           <button type="button" id="sound" aria-label="Geräusche" aria-pressed="true" title="Geräusche ausschalten">🔊</button>
           <button type="button" id="menu-settings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
@@ -191,6 +192,17 @@
       <input id="import-file" type="file" hidden>
     </div>
     <p class="note">Das Format .cty versteht auch das Original. Zuschüsse und Szenario-Aufgabe stehen nicht in der Datei, nur in den Spielständen oben.</p>
+    <form method="dialog"><button>Schließen</button></form>
+  </dialog>
+
+  <dialog id="goals" class="panel">
+    <h2 tabindex="-1" autofocus>Erfolge und Ziele</h2>
+    <p id="goal-next" class="goal"></p>
+    <p id="goal-note" class="note">Erfolge zählen in Städten, die du selbst auf einer neuen Karte gründest. Beispielstädte, geöffnete Dateien und das Aquarium zählen nicht.</p>
+    <h3 id="goal-count"></h3>
+    <ul id="goal-list"></ul>
+    <p class="note">Gespeichert nur in diesem Browser.</p>
+    <button id="goal-reset" type="button" class="linklike"></button>
     <form method="dialog"><button>Schließen</button></form>
   </dialog>
 

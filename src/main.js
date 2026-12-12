@@ -22,6 +22,7 @@ import { createDialogs } from './ui/dialogs.js';
 import { createInfo } from './ui/info.js';
 import { createGuide } from './ui/guide.js';
 import { createMinimap } from './ui/minimap.js';
+import { createAchievements } from './ui/achievements.js';
 import { findSite } from './game/guide.js';
 import { createViewTools } from './ui/viewtools.js';
 import { createAquarium, WATCH_SPEED } from './ui/aquarium.js';
@@ -54,6 +55,8 @@ let guide = null; // „Erste Schritte“
 let minimap = null; // Übersichtskarte
 let layer = null; // gewählte Einblendung
 let history = null; // für „Rückgängig“
+let achievements = null;
+let own = false; // selbst gegründete Stadt: nur dort zählen Erfolge
 let notices = null;
 let aquarium = null; // die Stadt baut sich selbst
 let advisor = null; // Tipps von der KI
@@ -97,9 +100,12 @@ async function chooseHouses(houses) {
   return ok;
 }
 
+/** Die Stadt als Spielstand, mit dem Vermerk, ob man sie selbst gegründet hat. */
+const snapshot = () => ({ ...capture(engine, cityName), ...(own && { own: true }) });
+
 function autosave() {
   sinceSave = 0;
-  if (touched && !keepOut) store.write(AUTO_SLOT, capture(engine, cityName));
+  if (touched && !keepOut) store.write(AUTO_SLOT, snapshot());
 }
 
 function changed() {
@@ -149,6 +155,7 @@ function onEvent(name, data) {
 
 function showMessage({ messageIndex, x, y }) {
   if (messageIndex === SCENARIO_WON || messageIndex === SCENARIO_LOST) {
+    if (messageIndex === SCENARIO_WON) achievements?.scenarioWon();
     dialogs?.scenarioEnd(messageIndex === SCENARIO_WON);
     return;
   }
@@ -231,6 +238,7 @@ function frame(now) {
   life.update(engine, dt, moving);
   info.update(dt);
   guide.update(dt);
+  achievements.update(dt);
   showUndo();
   if (moving) {
     dayClock += dt;
@@ -260,6 +268,8 @@ function openCity(name, load) {
   keepOut = false;
   guide.stop();
   history.clear();
+  own = false;
+  achievements.pause();
   aquarium.forget();
   advisor.reset();
   notices.clear();
@@ -280,6 +290,7 @@ function openGuided(name = 'Neustadt') {
   stage.focus(...tileCenter(...findSite(engine.map())));
   // Ohne laufende Zeit verteilt die Engine keinen Strom.
   if (!speed) document.querySelector('[data-speed="16"]').click();
+  own = true;
   guide.start();
 }
 
@@ -287,6 +298,7 @@ const openExample = (id) => openCity(CITIES[id], () => engine.loadCity(id));
 
 function loadSave(save) {
   openCity(save.name, () => restore(engine, save));
+  own = save.own === true;
   changed();
   notices.show({ text: `„${save.name}“ geladen.`, tone: 'info' }, -1, -1, 'saves');
 }
@@ -295,7 +307,7 @@ function setUpSaving() {
   const say = (text) => notices.show({ text, tone: 'info' }, -1, -1, 'saves');
   createSavesDialog({
     store,
-    current: () => capture(engine, cityName),
+    current: snapshot,
     bytes: () => engine.saveBytes(),
     cityName: () => cityName,
     onLoad: loadSave,
@@ -323,7 +335,10 @@ function setUpGame() {
   dialogs = createDialogs({
     engine,
     cityName: () => cityName,
-    onNewMap: (seed, level, name) => openCity(name, () => engine.generate(seed, level, name)),
+    onNewMap(seed, level, name) {
+      openCity(name, () => engine.generate(seed, level, name));
+      own = true;
+    },
     onGuided: openGuided,
     onScenario(id) {
       openCity(SCENARIOS.find((s) => s.engine === id).name, () => engine.loadScenario(id));
@@ -334,6 +349,12 @@ function setUpGame() {
     onChange: changed,
   });
   createSettings({ storage, onHouses: chooseHouses, onOptions: applyOptions });
+  achievements = createAchievements({
+    engine,
+    storage,
+    counts: () => own && !aquarium.watching,
+    say: (text, key) => notices.show({ text, tone: 'good' }, -1, -1, key),
+  });
   createViewTools({
     onLayer: (id) => (layer = life.setLayer(id)),
     onDaylight(mode) {
