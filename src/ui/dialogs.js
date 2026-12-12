@@ -53,12 +53,13 @@ function slider(parent, id, label, max, value, onInput) {
  * @param {object} options.engine
  * @param {() => string} options.cityName
  * @param {(seed: number, level: string, name: string) => void} options.onNewMap
+ * @param {(name: string) => void} options.onGuided  neue Karte mit Anleitung
  * @param {(id: string) => void} options.onScenario  z. B. "SC_HAMBURG"
  * @param {(id: string) => void} options.onExample   z. B. "kyoto"
  * @param {(text: string) => void} options.onImpossible
  * @param {() => void} options.onChange  der Spieler hat an der Stadt etwas verändert
  */
-export function createDialogs({ engine, cityName, onNewMap, onScenario, onExample, onImpossible, onChange }) {
+export function createDialogs({ engine, cityName, onNewMap, onGuided, onScenario, onExample, onImpossible, onChange }) {
   // --- Neue Stadt ---
   LEVELS.forEach((level, i) => {
     const label = create('label');
@@ -71,6 +72,10 @@ export function createDialogs({ engine, cityName, onNewMap, onScenario, onExampl
     $('newgame').close();
     const level = $('new-level').querySelector('input:checked').value;
     onNewMap(Math.floor(Math.random() * 100000), level, $('new-name').value.trim() || 'Neustadt');
+  });
+  $('new-guided').addEventListener('click', () => {
+    $('newgame').close();
+    onGuided($('new-name').value.trim() || 'Neustadt');
   });
   for (const s of SCENARIOS) {
     const button = choice($('scenario-list'), `${s.name} ${s.year}`, s.story, () => {

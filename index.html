@@ -21,6 +21,7 @@
     <button id="resume" type="button" hidden disabled></button>
     <small id="resume-detail" class="note" hidden></small>
     <button id="start" type="button" disabled>Engine lädt …</button>
+    <button id="learn" type="button" disabled>🎓 Erste Schritte: Stadt bauen lernen</button>
     <button id="watch" type="button" disabled>🐠 Aquarium: nur zuschauen</button>
     <p class="note">Kostenlos und ohne Anmeldung. Deine Städte werden nur in deinem Browser gespeichert.</p>
     <p class="legal">
@@ -56,7 +57,14 @@
         <div><dt>Nachfrage</dt><dd id="demand" class="demand" role="img"><span data-zone="W"></span><span data-zone="G"></span><span data-zone="I"></span></dd></div>
       </dl>
       <div class="underbar">
-        <ul id="notices" aria-live="polite" aria-label="Meldungen"></ul>
+        <div class="feed">
+          <section id="guide" aria-live="polite" hidden>
+            <header><strong id="guide-progress"></strong><button type="button" id="guide-close" aria-label="Anleitung beenden" title="Anleitung beenden">✕</button></header>
+            <p id="guide-title"></p>
+            <p id="guide-text" class="note"></p>
+          </section>
+          <ul id="notices" aria-live="polite" aria-label="Meldungen"></ul>
+        </div>
         <div class="viewtools" role="group" aria-label="Ansicht">
           <button type="button" id="menu-aquarium" aria-label="Aquarium: zuschauen, wie eine Stadt von selbst wächst" title="Aquarium: zuschauen, wie eine Stadt von selbst wächst">🐠</button>
           <button type="button" id="menu-save" aria-label="Speichern und Laden" title="Speichern und Laden">💾</button>
@@ -107,7 +115,10 @@
     <h3>Eigene Stadt gründen</h3>
     <label class="field">Name <input id="new-name" type="text" maxlength="20" value="Neustadt" autocomplete="off"></label>
     <fieldset id="new-level"><legend>Schwierigkeit und Startgeld</legend></fieldset>
-    <button id="new-map" type="button" class="primary">Neue Karte erzeugen</button>
+    <div class="files">
+      <button id="new-map" type="button" class="primary">Neue Karte erzeugen</button>
+      <button id="new-guided" type="button">🎓 Mit Anleitung</button>
+    </div>
     <h3>Szenarien mit Aufgabe</h3>
     <div id="scenario-list" class="choices"></div>
     <h3>Fertige Städte weiterbauen</h3>

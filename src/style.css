@@ -35,7 +35,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 #start, #resume { background: var(--accent); border-color: var(--accent); color: #0b1a10; font-weight: 600; }
 #start.secondary { background: var(--card); border-color: #334155; color: var(--text); font-weight: 400; }
 #resume-detail { margin: 0.3rem 0 0.9rem; }
-#watch { margin-top: 0.6rem; }
+#learn, #watch { margin-top: 0.6rem; }
 
 /* Aquarium: nur die Stadt. Der ganze Bildschirm ist der Knopf zurück. */
 body.watching .hud, body.watching .dock, body.watching footer { display: none; }
@@ -236,9 +236,31 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 
 /* Meldungen: eigene Zeile unter der Kopfleiste */
 .underbar { display: flex; align-items: flex-start; gap: 0.5rem; width: 100%; }
+.feed { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+#guide {
+  width: min(22rem, 100%);
+  padding: 0.35rem 0.6rem 0.45rem;
+  background: rgb(16 21 28 / 0.94);
+  border: 1px solid var(--accent);
+  border-radius: 0.6rem;
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
+#guide header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; color: var(--accent); font-size: 0.75rem; }
+#guide header button { min-height: 0; padding: 0 0.3rem; background: none; border: 0; color: var(--muted); }
+#guide p { margin: 0; }
+#guide-title { font-weight: 600; }
+#guide .note { font-size: 0.8rem; line-height: 1.35; }
+#tools button.wanted { outline: 3px solid var(--accent); outline-offset: -3px; animation: wanted 1.2s ease-in-out infinite alternate; }
+@keyframes wanted { to { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { #tools button.wanted { animation: none; } }
+@media (max-height: 560px) {
+  #guide { width: min(30rem, 100%); }
+  #guide .note { font-size: 0.72rem; line-height: 1.25; }
+}
 #notices {
-  flex: 1;
   min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;

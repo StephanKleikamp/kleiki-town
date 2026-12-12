@@ -19,6 +19,8 @@ import { buildMessage, createToolbar } from './ui/toolbar.js';
 import { createNotices } from './ui/notices.js';
 import { createDialogs } from './ui/dialogs.js';
 import { createInfo } from './ui/info.js';
+import { createGuide } from './ui/guide.js';
+import { findSite } from './game/guide.js';
 import { createViewTools } from './ui/viewtools.js';
 import { createAquarium, WATCH_SPEED } from './ui/aquarium.js';
 import { createAdvisor } from './ui/advisor.js';
@@ -46,6 +48,7 @@ let dayClock = 0; // Sekunden, die das Spiel gelaufen ist
 let night = 0;
 let building = null; // Zeiger und Tasten beim Bauen
 let info = null; // Karte zum Werkzeug „Info“
+let guide = null; // „Erste Schritte“
 let notices = null;
 let aquarium = null; // die Stadt baut sich selbst
 let advisor = null; // Tipps von der KI
@@ -58,6 +61,7 @@ let speed = 16; // Simulationsschritte pro Sekunde
 let touched = false;
 let sinceSave = 0;
 let fromAquarium = false; // noch nie selbst verändert
+let spareOld = false; // beim ersten Bauen die gespeicherte Stadt umziehen
 let keepOut = false; // diese Stadt nicht automatisch speichern
 
 let storage = null;
@@ -97,6 +101,10 @@ function changed() {
   if (fromAquarium) {
     fromAquarium = false;
     aquarium.claim();
+    spareOld = true;
+  }
+  if (spareOld) {
+    spareOld = false;
     keepOut = !moveOldSave();
   }
   touched = true;
@@ -217,6 +225,7 @@ function frame(now) {
   const redrawn = view.update(engine.map());
   life.update(engine, dt, moving);
   info.update(dt);
+  guide.update(dt);
   if (moving) {
     dayClock += dt;
     if (life.has('tornado')) sounds.play('wind');
@@ -240,7 +249,9 @@ function openCity(name, load) {
   autosave(); // die verlassene Stadt nicht verlieren
   touched = false;
   fromAquarium = false;
+  spareOld = false;
   keepOut = false;
+  guide.stop();
   aquarium.forget();
   advisor.reset();
   notices.clear();
@@ -253,6 +264,15 @@ function openCity(name, load) {
   stage.focus(...view.cityCenter(engine.map()));
   building?.reset();
   info?.reset();
+}
+
+/** Neue Karte mit Anleitung, die Kamera über einer freien Fläche. */
+function openGuided(name = 'Neustadt') {
+  openCity(name, () => engine.generate(Math.floor(Math.random() * 100_000), 'LEVEL_EASY', name));
+  stage.focus(...tileCenter(...findSite(engine.map())));
+  // Ohne laufende Zeit verteilt die Engine keinen Strom.
+  if (!speed) document.querySelector('[data-speed="16"]').click();
+  guide.start();
 }
 
 const openExample = (id) => openCity(CITIES[id], () => engine.loadCity(id));
@@ -296,6 +316,7 @@ function setUpGame() {
     engine,
     cityName: () => cityName,
     onNewMap: (seed, level, name) => openCity(name, () => engine.generate(seed, level, name)),
+    onGuided: openGuided,
     onScenario(id) {
       openCity(SCENARIOS.find((s) => s.engine === id).name, () => engine.loadScenario(id));
       dialogs.scenarioStart(id);
@@ -376,6 +397,7 @@ function setUpAquarium() {
     },
     onEnter() {
       building.select(null);
+      guide.stop();
       autosave(); // eigene Änderungen sichern, ab jetzt baut die KI
       touched = false;
     },
@@ -391,8 +413,9 @@ function setUpAquarium() {
 /**
  * @param {object} [save]  Spielstand zum Weiterspielen
  * @param {boolean} [watch]  gleich ins Aquarium
+ * @param {boolean} [learn]  neue Karte mit „Erste Schritte“
  */
-function startGame(save, watch = false) {
+function startGame(save, watch = false, learn = false) {
   sounds.unlock(); // geht nur aus einem Klick heraus
   // Ab jetzt auch ohne Netz. Beim Entwickeln würde der Zwischenspeicher stören.
   if (import.meta.env.PROD) navigator.serviceWorker?.register('/sw.js').catch((error) => console.warn('Kein Offline-Speicher:', error));
@@ -408,6 +431,7 @@ function startGame(save, watch = false) {
     $('hint').textContent = 'Dein Browser kann die 3D-Karte nicht anzeigen (WebGL fehlt).';
     return;
   }
+  guide = createGuide({ engine });
   setUpBuilding();
   setUpGame();
   setUpSaving();
@@ -416,7 +440,10 @@ function startGame(save, watch = false) {
   applyOptions(readOptions(storage)); // noch im Klick, damit die Musik starten darf
   if (save) loadSave(save);
   else if (watch) aquarium.enter();
-  else openExample(START_CITY);
+  else if (learn) {
+    openGuided();
+    spareOld = true; // eine gespeicherte Stadt nicht überschreiben
+  } else openExample(START_CITY);
   $('debug').hidden = !DEBUG;
   if (DEBUG) window.kleiki = { engine, view, stage, life, sounds, music, aquarium };
   // Handys stellen den Ton manchmal wieder ab, die nächste Berührung weckt ihn.
@@ -441,6 +468,7 @@ for (const button of document.querySelectorAll('[data-speed]')) {
 $('about-open').addEventListener('click', () => $('about').showModal());
 $('start').addEventListener('click', () => startGame());
 $('watch').addEventListener('click', () => startGame(null, true));
+$('learn').addEventListener('click', () => startGame(null, false, true));
 
 const resumable = store.read(AUTO_SLOT);
 if (resumable) {
@@ -463,6 +491,7 @@ try {
   $('start').textContent = resumable ? 'Neu anfangen' : 'Stadt starten';
   $('start').disabled = false;
   $('watch').disabled = false;
+  $('learn').disabled = false;
   $('resume').disabled = false;
 } catch (error) {
   console.error(error);

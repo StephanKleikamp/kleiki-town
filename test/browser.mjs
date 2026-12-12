@@ -742,6 +742,25 @@ try {
   step('Info-Lupe: Werte eines Gebiets, Ziehen bewegt weiter die Kamera, Esc schließt');
   await look.context().close();
 
+  // --- Neu 3: Erste Schritte ---
+  const learner = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await learner.click('#learn');
+  await learner.waitForFunction(() => window.kleiki?.stage.info().calls > 0, null, WAIT);
+  await learner.waitForFunction(() => document.getElementById('guide-title').textContent === 'Baue ein Kraftwerk', null, WAIT);
+  assert.equal(await learner.getAttribute('#tools button.wanted', 'data-tool'), 'coal');
+  assert.equal(await funds(learner), 20_000);
+  await learner.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/anleitung.png` : undefined, timeout: 90_000 });
+  // Ein Kraftwerk in die Bildmitte, dann kommt die nächste Aufgabe.
+  await learner.tap('[data-tool="coal"]');
+  await learner.touchscreen.tap(195, 500);
+  await learner.waitForFunction(() => document.getElementById('guide-title').textContent === 'Baue ein Wohngebiet', null, WAIT);
+  assert.equal(await learner.getAttribute('#tools button.wanted', 'data-tool'), 'res');
+  await learner.tap('#guide-close');
+  assert.ok(await learner.isHidden('#guide'));
+  assert.equal(await learner.$$eval('#tools button.wanted', (all) => all.length), 0);
+  step('Erste Schritte: neue Karte, Aufgabe für Aufgabe, lässt sich beenden');
+  await learner.context().close();
+
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
 } finally {
