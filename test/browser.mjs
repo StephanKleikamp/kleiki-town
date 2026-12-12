@@ -731,9 +731,10 @@ try {
   await look.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/info.png` : undefined, timeout: 90_000 });
   // Ziehen verschiebt wie gewohnt und fragt nichts ab.
   const lookedAt = await camera(look);
-  await look.mouse.move(400, 250);
+  // Links neben der Karte und dem Rückgängig-Knopf anfassen.
+  await look.mouse.move(120, 270);
   await look.mouse.down();
-  await look.mouse.move(520, 300, { steps: 5 });
+  await look.mouse.move(240, 320, { steps: 5 });
   await look.mouse.up();
   await cameraUntil(look, (now) => moved(lookedAt, now) > 2, 'Ziehen mit „Info“');
   assert.equal(await text(look, 'info-title'), 'Wohngebiet (noch leer)');
@@ -859,18 +860,22 @@ try {
   step('Erfolge: zählen nur in eigenen Städten, bleiben gespeichert, lassen sich löschen');
   await winner.context().close();
 
-  // Kleines Handy: Alle Knöpfe am Rand bleiben sichtbar.
-  const small = await open({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
-  await start(small);
-  const hidden = await small.$$eval('.viewtools > button', (all) => all.filter((e) => {
-    const b = e.getBoundingClientRect();
-    return b.right > innerWidth || b.left < 0 || b.bottom > document.querySelector('#tools').getBoundingClientRect().top;
-  }).map((e) => e.id));
-  assert.deepEqual(hidden, []);
-  await small.evaluate(() => (document.getElementById('debug').hidden = true));
-  await small.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/klein.png` : undefined, timeout: 90_000 });
-  step('Kleines Handy: die zehn Knöpfe am Rand passen');
-  await small.context().close();
+  // Kleine Handys: Jeder Knopf am Rand lässt sich antippen, auch mit offener Anleitung.
+  for (const [name, width, height] of [['hoch', 375, 667], ['quer', 667, 375], ['winzig', 568, 320], ['breit', 844, 390], ['flach', 1280, 650]]) {
+    const small = await open({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    await small.click('#learn');
+    await small.waitForFunction(() => window.kleiki?.stage.info().calls > 0, null, WAIT);
+    await small.waitForSelector('#guide:not([hidden]) #guide-title:not(:empty)');
+    await small.evaluate(() => (document.getElementById('debug').hidden = true));
+    const covered = await small.$$eval('.viewtools > button, #guide-close', (all) => all.filter((e) => {
+      const b = e.getBoundingClientRect();
+      return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    }).map((e) => e.id));
+    assert.deepEqual(covered, [], `${name}: verdeckt oder außerhalb`);
+    await small.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/klein-${name}.png` : undefined, timeout: 90_000 });
+    await small.context().close();
+  }
+  step('Kleine Bildschirme: alle Knöpfe am Rand sind erreichbar');
 
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
