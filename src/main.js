@@ -15,6 +15,7 @@ import { createSounds } from './audio/sounds.js';
 import { createMusic } from './audio/music.js';
 import { nightness } from './life/daylight.js';
 import { createBuildInput } from './build/input.js';
+import { createHistory } from './build/history.js';
 import { buildMessage, createToolbar } from './ui/toolbar.js';
 import { createNotices } from './ui/notices.js';
 import { createDialogs } from './ui/dialogs.js';
@@ -49,6 +50,7 @@ let night = 0;
 let building = null; // Zeiger und Tasten beim Bauen
 let info = null; // Karte zum Werkzeug „Info“
 let guide = null; // „Erste Schritte“
+let history = null; // für „Rückgängig“
 let notices = null;
 let aquarium = null; // die Stadt baut sich selbst
 let advisor = null; // Tipps von der KI
@@ -226,6 +228,7 @@ function frame(now) {
   life.update(engine, dt, moving);
   info.update(dt);
   guide.update(dt);
+  showUndo();
   if (moving) {
     dayClock += dt;
     if (life.has('tornado')) sounds.play('wind');
@@ -252,6 +255,7 @@ function openCity(name, load) {
   spareOld = false;
   keepOut = false;
   guide.stop();
+  history.clear();
   aquarium.forget();
   advisor.reset();
   notices.clear();
@@ -340,6 +344,22 @@ function setUpGame() {
   });
 }
 
+function showUndo() {
+  const entry = history.last();
+  $('undo').hidden = !entry || aquarium.watching;
+  if (entry) setText('undo', `↩️ Rückgängig: ${entry.label}`);
+}
+
+function undo() {
+  const done = history.undo();
+  if (!done) return;
+  changed();
+  life.rescan();
+  building.reset();
+  sounds.play('build');
+  notices.show({ text: `${done.label} zurückgenommen, ${numbers.format(done.cost)} $ zurück.`, tone: 'info' }, -1, -1, 'undo');
+}
+
 function setUpBuilding() {
   const preview = createPreview();
   view.group.add(preview.group);
@@ -354,11 +374,20 @@ function setUpBuilding() {
     $('message').classList.toggle('bad', bad);
   }
 
+  history = createHistory(engine);
+  $('undo').addEventListener('click', undo);
+  addEventListener('keydown', (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
+    if (document.querySelector('dialog[open]') || aquarium.watching) return;
+    event.preventDefault();
+    undo();
+  });
   building = createBuildInput({
     canvas: $('map'),
     stage,
     preview,
     engine,
+    history,
     onTool(selected) {
       const asking = selected?.id === 'info';
       tool = asking ? null : selected;
@@ -398,6 +427,7 @@ function setUpAquarium() {
     onEnter() {
       building.select(null);
       guide.stop();
+      history.clear(); // ab jetzt baut die KI
       autosave(); // eigene Änderungen sichern, ab jetzt baut die KI
       touched = false;
     },

@@ -761,6 +761,33 @@ try {
   step('Erste Schritte: neue Karte, Aufgabe für Aufgabe, lässt sich beenden');
   await learner.context().close();
 
+  // --- Neu 4: Rückgängig ---
+  const undoing = await open({ viewport: { width: 844, height: 390 } });
+  await start(undoing);
+  await buildingSite(undoing);
+  assert.ok(await undoing.isHidden('#undo'));
+  await undoing.click('[data-tool="road"]');
+  const [ax, ay] = await onTile(undoing, 57, 50);
+  const [bx, by] = await onTile(undoing, 62, 50);
+  await undoing.mouse.move(ax, ay);
+  await undoing.mouse.down();
+  await undoing.mouse.move(bx, by, { steps: 4 });
+  await undoing.mouse.up();
+  await undoing.waitForSelector('#undo:not([hidden])');
+  assert.equal(await text(undoing, 'undo'), '↩️ Rückgängig: Straße');
+  assert.equal(await funds(undoing), 19_940);
+  await undoing.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/rueckgaengig.png` : undefined, timeout: 90_000 });
+  await undoing.click('#undo');
+  assert.equal(await funds(undoing), 20_000);
+  assert.equal(await tileAt(undoing, 60, 50), 0);
+  await undoing.waitForSelector('#undo', { state: 'hidden' });
+  await undoing.mouse.click(ax, ay);
+  await undoing.waitForSelector('#undo:not([hidden])');
+  await undoing.keyboard.press('Control+z');
+  assert.equal(await funds(undoing), 20_000);
+  step('Rückgängig: per Knopf und mit Strg+Z, Felder und Geld sind wieder da');
+  await undoing.context().close();
+
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
 } finally {

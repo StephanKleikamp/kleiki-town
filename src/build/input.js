@@ -11,11 +11,12 @@ import { apply, plan } from './builder.js';
  * @param {object} options.stage    aus render/stage.js
  * @param {object} options.preview  aus render/preview.js
  * @param {object} options.engine
+ * @param {object} options.history  aus build/history.js, für „Rückgängig“
  * @param {(tool: object|null) => void} options.onTool        anderes Werkzeug gewählt
  * @param {(info: {plan?: object, result?: object}) => void} options.onInfo
  * @param {(x: number, y: number) => void} options.onInspect  Feld angetippt (Werkzeug „Info“)
  */
-export function createBuildInput({ canvas, stage, preview, engine, onTool, onInfo, onInspect }) {
+export function createBuildInput({ canvas, stage, preview, engine, history, onTool, onInfo, onInspect }) {
   let tool = null;
   let asking = false; // Werkzeug „Info“
   let tap = null; // {id, x, y}: noch kann es ein Antippen werden
@@ -109,7 +110,7 @@ export function createBuildInput({ canvas, stage, preview, engine, onTool, onInf
       if (build) {
         // Die Meldung soll stehen bleiben, bis der Zeiger auf ein anderes Feld zieht.
         shown = `${to}:${to}`;
-        onInfo({ result: apply(engine, tool, tilesFor(from, to)) });
+        onInfo({ result: history.record(tool.label, () => apply(engine, tool, tilesFor(from, to))) });
       } else {
         clear();
       }
