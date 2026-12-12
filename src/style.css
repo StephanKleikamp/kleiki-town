@@ -159,6 +159,14 @@ dd { margin: 0; font-size: 1rem; font-variant-numeric: tabular-nums; white-space
 }
 #status { display: flex; flex-direction: column; }
 #message { font-size: 0.95rem; }
+#info { display: flex; flex-direction: column; gap: 0.15rem; width: min(26rem, 100%); }
+#info-rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.15rem 0.6rem; margin: 0; }
+#info-rows:empty { display: none; }
+#info-rows dt { font-size: 0.65rem; }
+#info-rows dd { font-size: 0.85rem; white-space: normal; line-height: 1.2; }
+#info-rows dd.bad, #info-hint { color: #ffb4a8; }
+#info-hint:empty { display: none; }
+#map.asking { cursor: help; }
 #message.bad { color: #ff8a80; }
 #status small { color: var(--muted); }
 #tools {

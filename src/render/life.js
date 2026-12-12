@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LAYERS } from '../life/layers.js';
 import { Traffic } from '../life/traffic.js';
 import { createActors } from './actors.js';
+import { createAlerts } from './alerts.js';
 import { createCars } from './cars.js';
 import { createEffects } from './effects.js';
 import { createOverlay } from './overlay.js';
@@ -19,7 +20,8 @@ export function createLife(view) {
   const effects = createEffects();
   const actors = createActors(view.material, effects);
   const overlay = createOverlay();
-  group.add(cars.mesh, actors.group, effects.group, overlay.mesh);
+  const alerts = createAlerts();
+  group.add(cars.mesh, actors.group, effects.group, overlay.mesh, alerts.group);
   view.group.add(group);
 
   let layer = null;
@@ -40,7 +42,9 @@ export function createLife(view) {
         scanIn = SCAN;
         traffic.scan(map);
         effects.scan(map);
+        alerts.scan(map);
       }
+      alerts.update(dt);
       traffic.step(map, step);
       cars.draw(traffic);
       actors.update(engine.sprites(), dt, step);
@@ -60,6 +64,16 @@ export function createLife(view) {
       return layer;
     },
 
+    /** Die Blitze über Gebäuden ohne Strom, im Aquarium ausgeblendet. */
+    showAlerts(on) {
+      alerts.group.visible = on;
+    },
+
+    /** Gleich neu suchen, z. B. nach dem Bauen. */
+    rescan() {
+      scanIn = 0;
+    },
+
     /** Nach einem Stadtwechsel. */
     reset() {
       traffic.cars = [];
@@ -77,6 +91,7 @@ export function createLife(view) {
       actors: actors.names(),
       particles: effects.count(),
       layer: overlay.mesh.visible ? layer?.id ?? null : null,
+      unpowered: alerts.count(),
     }),
   };
 }

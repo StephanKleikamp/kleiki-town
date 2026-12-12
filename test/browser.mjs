@@ -710,6 +710,38 @@ try {
   step('Effekte und Musik: bleiben nach dem Neuladen an, ausgeschaltet wird nichts mehr gespeichert');
   await extras.context().close();
 
+  // --- Neu 1: Blitz über Gebäuden ohne Strom, Neu 2: Info-Lupe ---
+  const look = await open({ viewport: { width: 800, height: 500 } });
+  await start(look);
+  await buildingSite(look);
+  const unpowered = () => look.evaluate(() => window.kleiki.life.info().unpowered);
+  await look.waitForTimeout(1500);
+  const darkBefore = await unpowered();
+  await look.click('[data-tool="res"]');
+  await look.mouse.click(...(await onTile(look, 60, 50)));
+  await look.waitForFunction((n) => window.kleiki.life.info().unpowered === n + 1, darkBefore, WAIT);
+  step('Ein Gebiet ohne Strom bekommt einen Blitz');
+
+  await look.click('[data-tool="info"]');
+  assert.match(await text(look, 'info-title'), /Tippe/);
+  await look.mouse.click(...(await onTile(look, 61, 51)));
+  await look.waitForFunction(() => document.getElementById('info-title').textContent === 'Wohngebiet (noch leer)', null, WAIT);
+  assert.match(await text(look, 'info-rows'), /StromNein.*Straße/);
+  await look.evaluate(() => (document.getElementById('debug').hidden = true));
+  await look.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/info.png` : undefined, timeout: 90_000 });
+  // Ziehen verschiebt wie gewohnt und fragt nichts ab.
+  const lookedAt = await camera(look);
+  await look.mouse.move(400, 250);
+  await look.mouse.down();
+  await look.mouse.move(520, 300, { steps: 5 });
+  await look.mouse.up();
+  await cameraUntil(look, (now) => moved(lookedAt, now) > 2, 'Ziehen mit „Info“');
+  assert.equal(await text(look, 'info-title'), 'Wohngebiet (noch leer)');
+  await look.keyboard.press('Escape');
+  assert.ok(await look.isHidden('#info'));
+  step('Info-Lupe: Werte eines Gebiets, Ziehen bewegt weiter die Kamera, Esc schließt');
+  await look.context().close();
+
   assert.deepEqual(problems, []);
   step('Keine Konsolenfehler und keine CSP-Verstöße');
 } finally {

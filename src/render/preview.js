@@ -69,6 +69,20 @@ export function createPreview() {
       }
     },
 
+    /** Felder hell hervorheben, z. B. das abgefragte Gebäude. */
+    mark(tiles) {
+      const count = Math.min(tiles.length, MAX_MARKS);
+      for (let i = 0; i < count; i++) {
+        const [cx, cz] = tileCenter(...tiles[i]);
+        marks.setMatrixAt(i, matrix.makeTranslation(cx, 0.06, cz));
+        marks.setColorAt(i, color.set(COLORS.same));
+      }
+      marks.count = count;
+      ghost.visible = false;
+      marks.instanceMatrix.needsUpdate = true;
+      if (marks.instanceColor) marks.instanceColor.needsUpdate = true;
+    },
+
     hide() {
       marks.count = 0;
       ghost.visible = false;

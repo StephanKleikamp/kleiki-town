@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Zeiger und Tasten beim Bauen. Gebaut wird erst beim Loslassen: Bis dahin zeigt
 // die Vorschau Felder und Preis. Ein zweiter Finger bricht ab.
+// Mit dem Werkzeug „Info“ bleibt die Kamera frei, ein Antippen fragt ein Feld ab.
 import { anchorFor, linePath, toolById } from './tools.js';
 import { apply, plan } from './builder.js';
 
@@ -12,9 +13,12 @@ import { apply, plan } from './builder.js';
  * @param {object} options.engine
  * @param {(tool: object|null) => void} options.onTool        anderes Werkzeug gewählt
  * @param {(info: {plan?: object, result?: object}) => void} options.onInfo
+ * @param {(x: number, y: number) => void} options.onInspect  Feld angetippt (Werkzeug „Info“)
  */
-export function createBuildInput({ canvas, stage, preview, engine, onTool, onInfo }) {
+export function createBuildInput({ canvas, stage, preview, engine, onTool, onInfo, onInspect }) {
   let tool = null;
+  let asking = false; // Werkzeug „Info“
+  let tap = null; // {id, x, y}: noch kann es ein Antippen werden
   let drag = null; // {id, from, to}
   let shown = ''; // welche Vorschau gerade zu sehen ist
   let panKey = false;
@@ -49,14 +53,18 @@ export function createBuildInput({ canvas, stage, preview, engine, onTool, onInf
 
   function select(id) {
     tool = toolById(id);
+    asking = id === 'info';
+    tap = null;
     cancel();
     stage.setBuilding(!!tool);
     canvas.classList.toggle('building', !!tool);
-    onTool(tool);
+    canvas.classList.toggle('asking', asking);
+    onTool(asking ? { id: 'info' } : tool);
   }
 
   canvas.addEventListener('pointerdown', (event) => {
     pointers.add(event.pointerId);
+    if (asking) tap = pointers.size === 1 && event.button === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     if (!tool) return;
     if (pointers.size > 1) {
       spoiled = true;
@@ -73,6 +81,8 @@ export function createBuildInput({ canvas, stage, preview, engine, onTool, onInf
   });
 
   canvas.addEventListener('pointermove', (event) => {
+    // Wer die Karte verschiebt, will nichts abfragen.
+    if (tap && event.pointerId === tap.id && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8) tap = null;
     if (!tool || spoiled || panKey) return;
     if (drag) {
       if (event.pointerId !== drag.id) return;
@@ -87,6 +97,11 @@ export function createBuildInput({ canvas, stage, preview, engine, onTool, onInf
 
   function release(event, build) {
     pointers.delete(event.pointerId);
+    if (tap?.id === event.pointerId) {
+      const point = build && stage.pick(event.clientX, event.clientY);
+      tap = null;
+      if (point) onInspect(Math.floor(point[0]), Math.floor(point[1]));
+    }
     if (drag?.id === event.pointerId) {
       const { from, to } = drag;
       drag = null;
@@ -114,11 +129,11 @@ export function createBuildInput({ canvas, stage, preview, engine, onTool, onInf
   }
 
   addEventListener('keydown', (event) => {
-    if (!tool || document.querySelector('dialog[open]')) return;
+    if ((!tool && !asking) || document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape') {
       if (drag) cancel();
       else select(null);
-    } else if (event.code === 'Space' && (event.target === canvas || event.target === document.body)) {
+    } else if (tool && event.code === 'Space' && (event.target === canvas || event.target === document.body)) {
       event.preventDefault();
       if (!event.repeat) {
         cancel();

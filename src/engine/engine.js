@@ -116,6 +116,7 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
   const sim = new module.Micropolis();
   let muted = false; // während eines Probelaufs
   let disasters = true; // zufällige Katastrophen
+  let asked = null; // Antwort auf die letzte Abfrage
 
   const listener = {};
   for (const [name, keys] of Object.entries(CALLBACKS)) {
@@ -123,7 +124,9 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
     listener[name] = (_pointer, _extra, ...values) => {
       if (muted) return;
       try {
-        onEvent(name, Object.fromEntries(keys.map((key, i) => [key, values[i]])));
+        const data = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
+        if (name === 'showZoneStatus') asked = data;
+        onEvent(name, data);
       } catch (error) {
         // Ein Fehler in der Oberfläche darf die Simulation nicht abbrechen.
         console.error(`Fehler im Handler für ${name}:`, error);
@@ -248,6 +251,26 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
         sim.totalFunds = funds;
         muted = false;
       }
+    },
+
+    /**
+     * Abfrage-Werkzeug der Engine: die Werte eines Feldes, jeweils als Stufe 0 bis 3.
+     * Kostet nichts und ändert nichts.
+     * @returns {{density: number, landValue: number, crime: number, pollution: number, growth: number} | null}
+     */
+    query(x, y) {
+      asked = null;
+      sim.doTool(module.EditingTool.TOOL_QUERY, x, y);
+      if (!asked) return null;
+      // Die Engine zählt alle Stufen durch: 1–4 Dichte, 5–8 Bodenwert und so weiter.
+      const step = (value, first) => Math.min(3, Math.max(0, value - first));
+      return {
+        density: step(asked.density, 1),
+        landValue: step(asked.landValue, 5),
+        crime: step(asked.crime, 9),
+        pollution: step(asked.pollution, 13),
+        growth: step(asked.growth, 17),
+      };
     },
 
     /** Fahrzeuge, Monster usw.: {id, type, frame, x, y}, siehe life/sprites.js. */

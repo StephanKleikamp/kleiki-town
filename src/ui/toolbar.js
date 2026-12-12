@@ -11,7 +11,7 @@ const money = (value) => `${numbers.format(value)} $`;
  * @returns {(id: string|null) => void} markiert das gewählte Werkzeug
  */
 export function createToolbar(bar, onSelect) {
-  const entries = [{ id: null, label: 'Ansicht', icon: '✋' }, ...TOOLS];
+  const entries = [{ id: null, label: 'Ansicht', icon: '✋' }, { id: 'info', label: 'Info', icon: 'ℹ️' }, ...TOOLS];
   const buttons = entries.map((tool) => {
     const button = document.createElement('button');
     button.type = 'button';

@@ -18,6 +18,7 @@ import { createBuildInput } from './build/input.js';
 import { buildMessage, createToolbar } from './ui/toolbar.js';
 import { createNotices } from './ui/notices.js';
 import { createDialogs } from './ui/dialogs.js';
+import { createInfo } from './ui/info.js';
 import { createViewTools } from './ui/viewtools.js';
 import { createAquarium, WATCH_SPEED } from './ui/aquarium.js';
 import { createAdvisor } from './ui/advisor.js';
@@ -44,6 +45,7 @@ let daylight = 'auto';
 let dayClock = 0; // Sekunden, die das Spiel gelaufen ist
 let night = 0;
 let building = null; // Zeiger und Tasten beim Bauen
+let info = null; // Karte zum Werkzeug „Info“
 let notices = null;
 let aquarium = null; // die Stadt baut sich selbst
 let advisor = null; // Tipps von der KI
@@ -207,12 +209,14 @@ function frame(now) {
   funding = percentages();
   engine.tick(steps);
   if (aquarium.watching && running) aquarium.advance(steps, dt);
+  life.showAlerts(!aquarium.watching);
 
   sinceSave += dt;
   if (sinceSave >= AUTOSAVE) autosave();
 
   const redrawn = view.update(engine.map());
   life.update(engine, dt, moving);
+  info.update(dt);
   if (moving) {
     dayClock += dt;
     if (life.has('tornado')) sounds.play('wind');
@@ -248,6 +252,7 @@ function openCity(name, load) {
   view.update(engine.map());
   stage.focus(...view.cityCenter(engine.map()));
   building?.reset();
+  info?.reset();
 }
 
 const openExample = (id) => openCity(CITIES[id], () => engine.loadCity(id));
@@ -319,6 +324,7 @@ function setUpBuilding() {
   view.group.add(preview.group);
   let tool = null;
   let markTool = () => {};
+  info = createInfo({ engine, preview });
 
   function showInfo(info) {
     if (!tool) return;
@@ -333,15 +339,22 @@ function setUpBuilding() {
     preview,
     engine,
     onTool(selected) {
-      tool = selected;
-      markTool(tool?.id ?? null);
+      const asking = selected?.id === 'info';
+      tool = asking ? null : selected;
+      markTool(selected?.id ?? null);
       $('status').hidden = !tool;
-      if (tool) $('hint').hidden = true;
+      if (selected) $('hint').hidden = true;
+      if (asking) info.open();
+      else info.close();
       showInfo({});
     },
+    onInspect: (x, y) => info.show(x, y),
     onInfo(info) {
       if (info.result) sounds.play(!info.result.count ? 'UhUh' : tool.id === 'bulldoze' ? 'demolish' : 'build');
-      if (info.result?.count) changed();
+      if (info.result?.count) {
+        changed();
+        life.rescan();
+      }
       showInfo(info);
     },
   });

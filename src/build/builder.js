@@ -15,6 +15,16 @@ export function buildingAt(map, x, y) {
   const word = map[x * WORLD_H + y];
   // Straßen, Bäume, einzelne Häuser und Parks reißt die Engine feldweise ab.
   if ((word & TILE_MASK) < 240 || word & BULLBIT) return null;
+  const zone = findZone(map, x, y);
+  return zone && { center: zone.center, size: zone.size };
+}
+
+/**
+ * Das Gebäude oder Gebiet, auf dessen Grundfläche das Feld liegt, samt den
+ * einzelnen Häusern darin.
+ * @returns {{center: [number, number], size: number, model: string} | null}
+ */
+export function findZone(map, x, y) {
   for (let cx = Math.max(0, x - 4); cx <= Math.min(WORLD_W - 1, x + 1); cx++) {
     for (let cy = Math.max(0, y - 4); cy <= Math.min(WORLD_H - 1, y + 1); cy++) {
       const center = map[cx * WORLD_H + cy];
@@ -22,7 +32,7 @@ export function buildingAt(map, x, y) {
       const model = describeTile(center, cx, cy).parts[0]?.model;
       const size = model && BUILDING_SIZE[model.split(':')[0]];
       if (size && x >= cx - 1 && x < cx - 1 + size && y >= cy - 1 && y < cy - 1 + size) {
-        return { center: [cx, cy], size };
+        return { center: [cx, cy], size, model };
       }
     }
   }
