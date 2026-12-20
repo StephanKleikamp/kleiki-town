@@ -59,3 +59,60 @@ test('Außerhalb der Karte steht nichts', async () => {
   assert.equal(inspect(engine, 120, 5), null);
   assert.equal(inspect(engine, 5, 5).title, 'Freies Land');
 });
+
+const bar = (info, label) => info.bars.find((b) => b.label === label);
+
+test('Kraftwerk: Stromnetz-Auslastung steigt mit den Verbrauchern', async () => {
+  const engine = await emptyLand();
+  apply(engine, toolById('coal'), [[30, 30]]);
+  apply(engine, toolById('road'), linePath([26, 34], [40, 34]));
+  engine.tick(300);
+  const alone = inspect(engine, 30, 30);
+  assert.equal(alone.kind, 'zone');
+  assert.equal(value(alone, 'Leistung'), '700 Einheiten');
+  const first = bar(alone, 'Stromnetz');
+  assert.ok(first, 'Balken fehlt');
+  assert.ok(first.value > 0 && first.value < 0.2, `Leerlauf: ${first.value}`);
+  assert.match(first.text, /von 700$/);
+  // Leitung und Wohngebiete ziehen mehr Strom.
+  apply(engine, toolById('wire'), linePath([33, 31], [40, 31]));
+  for (let i = 0; i < 6; i++) apply(engine, toolById('res'), [[34 + i * 3, 33]]);
+  engine.tick(300);
+  const loaded = bar(inspect(engine, 30, 30), 'Stromnetz');
+  assert.ok(loaded.value > first.value, `${loaded.value} <= ${first.value}`);
+  assert.ok(loaded.value <= 1);
+});
+
+test('Polizei und Feuerwehr zeigen ihre Finanzierung, Gebiete ihre Belegung und Nachfrage', async () => {
+  const engine = await emptyLand();
+  apply(engine, toolById('police'), [[20, 20]]);
+  apply(engine, toolById('fire'), [[30, 20]]);
+  engine.tick(50);
+  engine.sim.policePercent = 0.4;
+  const police = inspect(engine, 20, 20);
+  assert.equal(bar(police, 'Finanzierung').text, '40 %');
+  assert.equal(bar(police, 'Finanzierung').bad, true);
+  assert.match(police.hint, /Haushalt/);
+  assert.equal(bar(inspect(engine, 30, 20), 'Finanzierung').text, '100 %');
+
+  engine.loadCity('haight');
+  engine.tick(300);
+  let zones = 0;
+  const seen = new Set();
+  for (let x = 0; x < 120; x += 2) for (let y = 0; y < 100; y += 2) {
+    const info = inspect(engine, x, y);
+    for (const b of info.bars) {
+      assert.ok(b.value >= 0 && b.value <= 1, `${info.title}: ${b.label} ${b.value}`);
+      assert.ok(b.text, `${info.title}: ${b.label} ohne Text`);
+      seen.add(`${info.kind}:${b.label}`);
+    }
+    if (info.title === 'Wohngebiet') {
+      zones++;
+      assert.ok(bar(info, 'Belegung'), 'Wohngebiet ohne Belegung');
+      assert.match(value(info, 'Nachfrage Wohnen'), /^(Keine|Gering|Mittel|Hoch)$/);
+    }
+    if (info.kind === 'ground') assert.deepEqual(info.bars, []);
+  }
+  assert.ok(zones > 0);
+  assert.ok(seen.has('way:Auslastung'), 'Straßen ohne Auslastung');
+});

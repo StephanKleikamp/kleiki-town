@@ -20,6 +20,7 @@ import { buildMessage, createToolbar } from './ui/toolbar.js';
 import { createNotices } from './ui/notices.js';
 import { createDialogs } from './ui/dialogs.js';
 import { createInfo } from './ui/info.js';
+import { createTooltip } from './ui/tooltip.js';
 import { createGuide } from './ui/guide.js';
 import { createMinimap } from './ui/minimap.js';
 import { createAchievements } from './ui/achievements.js';
@@ -51,6 +52,7 @@ let dayClock = 0; // Sekunden, die das Spiel gelaufen ist
 let night = 0;
 let building = null; // Zeiger und Tasten beim Bauen
 let info = null; // Karte zum Werkzeug „Info“
+let tooltip = null; // Sprechblase über Gebäuden (ohne Bauwerkzeug)
 let guide = null; // „Erste Schritte“
 let minimap = null; // Übersichtskarte
 let layer = null; // gewählte Einblendung
@@ -237,6 +239,7 @@ function frame(now) {
   const redrawn = view.update(engine.map());
   life.update(engine, dt, moving);
   info.update(dt);
+  tooltip.update(dt);
   guide.update(dt);
   achievements.update(dt);
   showUndo();
@@ -282,6 +285,7 @@ function openCity(name, load) {
   stage.focus(...view.cityCenter(engine.map()));
   building?.reset();
   info?.reset();
+  tooltip?.hide();
 }
 
 /** Neue Karte mit Anleitung, die Kamera über einer freien Fläche. */
@@ -352,7 +356,7 @@ function setUpGame() {
   achievements = createAchievements({
     engine,
     storage,
-    counts: () => own && !aquarium.watching,
+    counts: () => own && !aquarium?.watching,
     say: (text, key) => notices.show({ text, tone: 'good' }, -1, -1, key),
   });
   createViewTools({
@@ -391,6 +395,14 @@ function setUpBuilding() {
   let tool = null;
   let markTool = () => {};
   info = createInfo({ engine, preview });
+  let picked = null; // gewähltes Werkzeug; null ist „Ansicht“
+  tooltip = createTooltip({
+    canvas: $('map'),
+    stage,
+    engine,
+    preview,
+    allowed: () => !picked && !document.querySelector('dialog[open]') && !aquarium?.watching,
+  });
 
   function showInfo(info) {
     if (!tool) return;
@@ -415,6 +427,8 @@ function setUpBuilding() {
     history,
     onTool(selected) {
       const asking = selected?.id === 'info';
+      picked = selected;
+      tooltip.hide();
       tool = asking ? null : selected;
       markTool(selected?.id ?? null);
       $('status').hidden = !tool;

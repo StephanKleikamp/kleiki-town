@@ -273,6 +273,28 @@ export async function createEngine({ createModule, locateFile, onEvent = () => {
       };
     },
 
+    /**
+     * Zähler der Stadt für die Auslastung. Die Engine aktualisiert sie bei jeder
+     * Zählung, auf einer frisch gebauten Karte stehen sie bis dahin auf 0.
+     */
+    stats() {
+      return {
+        coal: sim.coalPowerPop,
+        nuclear: sim.nuclearPowerPop,
+        hospitals: sim.hospitalPop,
+        churches: sim.churchPop,
+        stadiums: sim.stadiumPop,
+        ports: sim.seaportPop,
+        airports: sim.airportPop,
+        policeStations: sim.policeStationPop,
+        fireStations: sim.fireStationPop,
+        resPop: sim.resPop,
+        policePercent: sim.policePercent,
+        firePercent: sim.firePercent,
+        valves: { res: sim.resValve, com: sim.comValve, ind: sim.indValve },
+      };
+    },
+
     /** Fahrzeuge, Monster usw.: {id, type, frame, x, y}, siehe life/sprites.js. */
     sprites() {
       return sim.getActiveSprites();

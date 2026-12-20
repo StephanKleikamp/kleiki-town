@@ -170,6 +170,30 @@ dd { margin: 0; font-size: 1rem; font-variant-numeric: tabular-nums; white-space
 #info-rows dd.bad, #info-hint { color: #ffb4a8; }
 #info-hint:empty { display: none; }
 #map.asking { cursor: help; }
+#info-bars:empty, #tip-bars:empty { display: none; }
+.bars { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.15rem 0; }
+.bar { display: grid; grid-template-columns: 1fr auto; column-gap: 0.6rem; row-gap: 0.15rem; font-size: 0.78rem; text-align: left; }
+.bar span:first-child { color: var(--muted, #9fb0c0); }
+.bar i { grid-column: 1 / -1; display: block; height: 0.4rem; border-radius: 0.2rem; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+.bar i::before { content: ''; display: block; height: 100%; width: calc(var(--fill) * 1%); background: var(--accent); border-radius: inherit; transition: width 0.4s; }
+.bar.bad i::before { background: #ff8a7a; }
+.bar.bad span:last-child { color: #ffb4a8; }
+
+/* Sprechblase über Gebäuden: folgt der Maus, am Handy nach einem Tipp */
+#tip {
+  position: fixed; left: 0; top: 0; z-index: 8; width: min(17rem, calc(100vw - 1rem)); padding: 0.5rem 0.7rem;
+  display: flex; flex-direction: column; gap: 0.15rem; pointer-events: none;
+  background: rgb(16 21 28 / 0.94); border: 1px solid #334155; border-radius: 0.7rem;
+  font-size: 0.8rem; box-shadow: 0 4px 18px rgb(0 0 0 / 0.45);
+}
+#tip[hidden] { display: none; }
+#tip-rows { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.1rem 0.7rem; margin: 0; }
+#tip-rows:empty { display: none; }
+#tip-rows dt { font-size: 0.65rem; }
+#tip-rows dd { font-size: 0.8rem; white-space: normal; line-height: 1.2; }
+#tip-rows dd.bad, #tip-hint { color: #ffb4a8; }
+#tip-hint:empty { display: none; }
+#tip-hint { line-height: 1.25; }
 #message.bad { color: #ff8a80; }
 #status small { color: var(--muted); }
 #tools {

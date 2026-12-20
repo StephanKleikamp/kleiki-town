@@ -213,7 +213,19 @@ werden.
 
 - **Blitz** (`src/render/alerts.js`): Gebäudemitten ohne das Strom-Bit der Engine.
 - **Info** (`src/game/inspect.js`): Werte aus dem Abfrage-Werkzeug der Engine
-  (`engine.query`), Art und Versorgung aus der Karte.
+  (`engine.query`), Art und Versorgung aus der Karte. Dazu **Balken zur
+  Auslastung** (`bars`): Stromnetz (Felder mit Strom gegen die Leistung aller
+  Kraftwerke, 700 je Kohle, 2.000 je Atom), Finanzierung von Polizei und Feuerwehr,
+  Versorgung mit Krankenhäusern, Belegung von Gebieten, Verkehr auf Straßen.
+  Die Zähler kommen aus `engine.stats()` und stehen auf einer frischen Karte bis
+  zur ersten Zählung auf 0 (dann „Wird gezählt“). Die Abdeckungskarten für Polizei
+  und Feuerwehr gibt die Engine nicht nach außen, deshalb zeigt die Wache die
+  Finanzierung statt der Reichweite.
+- **Sprechblase** (`src/ui/tooltip.js`): am Rechner nach kurzem Ruhen der Maus, am
+  Handy nach einem Tipp (verschwindet nach 8 s), nur ohne Bauwerkzeug und nicht
+  über freiem Gelände. Zeichnet mit denselben Bausteinen wie die Info-Karte
+  (`src/ui/detail.js`), speichert nichts. Balkenbreite per CSS-Variable, weil die
+  CSP Inline-Stile verbietet.
 - **Erste Schritte** (`src/game/guide.js`): Die Aufgaben werden an der Karte
   erkannt, gespeichert wird nichts.
 - **Rückgängig** (`src/build/history.js`): merkt sich je Aktion die geänderten

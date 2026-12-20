@@ -83,6 +83,12 @@
         </div>
       </div>
     </header>
+    <div id="tip" role="tooltip" hidden>
+      <strong id="tip-title"></strong>
+      <div id="tip-bars" class="bars"></div>
+      <dl id="tip-rows"></dl>
+      <small id="tip-hint"></small>
+    </div>
     <div class="dock">
       <p id="hint" class="pill">
         <span class="for-mouse">Ziehen: verschieben · Rechte Maustaste: drehen · Mausrad: zoomen</span>
@@ -92,6 +98,7 @@
       <button type="button" id="undo" class="pill" hidden></button>
       <div id="info" class="pill" hidden aria-live="polite">
         <strong id="info-title"></strong>
+        <div id="info-bars" class="bars"></div>
         <dl id="info-rows"></dl>
         <small id="info-hint"></small>
       </div>

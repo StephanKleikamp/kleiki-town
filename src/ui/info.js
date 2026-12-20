@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Die Karte zum Werkzeug „Info“ über der Werkzeugleiste.
 import { inspect } from '../game/inspect.js';
+import { barsOf, rowsOf } from './detail.js';
 
 const REFRESH = 1; // Sekunden
 const $ = (id) => document.getElementById(id);
@@ -23,18 +24,8 @@ export function createInfo({ engine, preview }) {
     shown = key;
     $('info-title').textContent = info?.title ?? 'Tippe ein Gebäude oder ein Feld an';
     $('info-hint').textContent = info?.hint ?? '';
-    $('info-rows').replaceChildren(
-      ...(info?.rows ?? []).map(({ label, value, bad }) => {
-        const row = document.createElement('div');
-        const dt = document.createElement('dt');
-        const dd = document.createElement('dd');
-        dt.textContent = label;
-        dd.textContent = value;
-        if (bad) dd.className = 'bad';
-        row.append(dt, dd);
-        return row;
-      }),
-    );
+    $('info-bars').replaceChildren(...barsOf(info?.bars ?? []));
+    $('info-rows').replaceChildren(...rowsOf(info?.rows ?? []));
   }
 
   function close() {

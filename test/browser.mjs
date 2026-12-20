@@ -877,6 +877,69 @@ try {
   }
   step('Kleine Bildschirme: alle Knöpfe am Rand sind erreichbar');
 
+  // --- Sprechblasen über Gebäuden ---
+  const bubble = await open({ viewport: { width: 800, height: 500 } });
+  await start(bubble);
+  await buildingSite(bubble);
+  await bubble.click('[data-speed="0"]');
+  await bubble.click('[data-tool="res"]');
+  await bubble.mouse.click(...(await onTile(bubble, 60, 50)));
+  await bubble.click('[data-tool="road"]');
+  await bubble.mouse.click(...(await onTile(bubble, 66, 50)));
+  // Mit Bauwerkzeug bleibt die Blase aus, auch wenn die Maus ruht.
+  await bubble.mouse.move(...(await onTile(bubble, 60, 50)));
+  await bubble.waitForTimeout(900);
+  assert.ok(await bubble.isHidden('#tip'));
+  await bubble.click('[data-tool=""]');
+  await bubble.mouse.move(...(await onTile(bubble, 61, 51)));
+  await bubble.waitForSelector('#tip:not([hidden])', { timeout: 60_000 });
+  assert.equal(await text(bubble, 'tip-title'), 'Wohngebiet (noch leer)');
+  assert.match(await text(bubble, 'tip-rows'), /StromNein/);
+  assert.match(await text(bubble, 'tip-hint'), /Stromleitung/);
+  const box = await bubble.locator('#tip').boundingBox();
+  assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 800 && box.y + box.height <= 500, 'Blase im Fenster');
+  await bubble.evaluate(() => (document.getElementById('debug').hidden = true));
+  await bubble.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/blase.png` : undefined, timeout: 90_000 });
+  // Eine Straße zeigt ihre Auslastung als Balken.
+  await bubble.mouse.move(...(await onTile(bubble, 66, 50)));
+  await bubble.waitForFunction(() => document.getElementById('tip-title').textContent === 'Straße', null, WAIT);
+  assert.match(await text(bubble, 'tip-bars'), /Auslastung/);
+  // Ein Kraftwerk zeigt, wie stark das Netz belastet ist.
+  await bubble.click('[data-tool="coal"]');
+  await bubble.mouse.click(...(await onTile(bubble, 52, 48)));
+  await bubble.click('[data-tool=""]');
+  await bubble.evaluate(() => window.kleiki.engine.tick(300));
+  await bubble.mouse.move(...(await onTile(bubble, 52, 48)));
+  await bubble.waitForFunction(() => document.getElementById('tip-title').textContent === 'Kohlekraftwerk', null, WAIT);
+  await bubble.waitForFunction(() => /Stromnetz/.test(document.getElementById('tip-bars').textContent), null, WAIT);
+  await bubble.screenshot({ path: process.env.E2E_SHOTS ? `${process.env.E2E_SHOTS}/blase-kraftwerk.png` : undefined, timeout: 90_000 });
+  // Freies Land hat nichts zu erklären.
+  await bubble.mouse.move(...(await onTile(bubble, 75, 62)));
+  await bubble.waitForSelector('#tip', { state: 'hidden', timeout: 60_000 });
+  // Beim Ziehen und mit einem Werkzeug verschwindet sie.
+  await bubble.mouse.move(...(await onTile(bubble, 61, 51)));
+  await bubble.waitForSelector('#tip:not([hidden])', { timeout: 60_000 });
+  await bubble.click('[data-tool="info"]');
+  assert.ok(await bubble.isHidden('#tip'));
+  await bubble.context().close();
+
+  const tapped = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  await start(tapped);
+  await buildingSite(tapped);
+  await tapped.click('[data-speed="0"]');
+  await tapped.click('[data-tool="res"]');
+  await tapped.touchscreen.tap(...(await onTile(tapped, 60, 50)));
+  await tapped.click('[data-tool=""]');
+  await tapped.touchscreen.tap(...(await onTile(tapped, 61, 51)));
+  await tapped.waitForSelector('#tip:not([hidden])', { timeout: 60_000 });
+  assert.equal(await text(tapped, 'tip-title'), 'Wohngebiet (noch leer)');
+  const touchBox = await tapped.locator('#tip').boundingBox();
+  assert.ok(touchBox.x >= 0 && touchBox.y >= 0 && touchBox.x + touchBox.width <= 844 && touchBox.y + touchBox.height <= 390, 'Blase im Fenster');
+  await tapped.touchscreen.tap(...(await onTile(tapped, 75, 62)));
+  await tapped.waitForSelector('#tip', { state: 'hidden', timeout: 60_000 });
+  await tapped.context().close();
+  step('Sprechblase: Maus ruht, Tipp am Handy, nur ohne Werkzeug, Straße mit Balken, freies Land ohne');
+
   // --- Cheat: Doppelklick auf das „o“ in „Town“ ---
   for (const touch of [false, true]) {
     const cheater = await open({ viewport: { width: 844, height: 390 }, hasTouch: touch, isMobile: touch });
